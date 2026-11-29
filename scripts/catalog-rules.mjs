@@ -19,6 +19,7 @@ const allowedRootFiles = [
   '.gitignore',
   '.gitleaks.toml',
   'AGENTS.md',
+  'CODING_STANDARDS.md',
   '.github/CODEOWNERS',
   'LICENSE',
   'README.md',

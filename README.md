@@ -136,7 +136,7 @@ Git ref, as pull requests do in CI.
 
 CI runs [gitleaks](https://github.com/gitleaks/gitleaks) over the Git history
 on every pull request. With [mise](https://mise.jdx.dev/) installed,
-`mise run gitleaks` runs the same scan locally; `mise install` provides the
+`mise run check:history` runs the same scan locally; `mise install` provides the
 pinned Node.js, uv and gitleaks versions.
 
 ## License

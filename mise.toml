@@ -7,6 +7,11 @@ gitleaks = "8.30.1"
 description = "Install the npm dependencies from the lockfile"
 run = "npm ci"
 
+[tasks.setup]
+description = "Initialize this clone once in a terminal: confirm each step (deps); reports only without one"
+run = "node scripts/setup.mjs"
+raw = true
+
 [tasks.check]
 description = "Run the same offline checks as CI (tests, catalog validation, WoT, Thing Model static checks)"
 run = "npm run check"

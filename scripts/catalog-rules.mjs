@@ -36,11 +36,13 @@ const allowedRootFiles = [
   'scripts/check-thing-models.py',
   'scripts/check-thing-models.py.lock',
   'scripts/check-wot.mjs',
+  'scripts/setup.mjs',
   'scripts/simulation.py',
   'scripts/validate-catalog.mjs',
   'simulation-presets.yaml',
   'test/check-thing-models.test.py',
   'test/check-thing-models.test.py.lock',
+  'test/setup.test.mjs',
   'test/validate-catalog.test.mjs',
 ];
 const slug = '[a-z0-9]+(?:-[a-z0-9]+)*';

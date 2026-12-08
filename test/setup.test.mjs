@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { basename, delimiter, join } from 'node:path';
 import { PassThrough, Writable } from 'node:stream';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +48,8 @@ exit 0
   // npm ci writes the installed-tree record that a real install would write.
   write(join(bin, 'npm'), `#!/bin/sh
 printf 'npm %s\\n' "$*" >> "$FAKE_LOG"
-if [ -n "$FAKE_NPM_FAIL" ]; then exit 1; fi
+echo npm-progress-noise
+if [ -n "$FAKE_NPM_FAIL" ]; then echo npm-error-line >&2; exit 1; fi
 mkdir -p node_modules && cp package-lock.json node_modules/.package-lock.json
 `);
   chmodSync(join(bin, 'mise'), 0o755);
@@ -85,14 +86,17 @@ function snapshot(directory, base = directory) {
   return entries;
 }
 
-/** A terminal stand-in: the answer is typed as soon as the [y/N] prompt is written. */
+/** A terminal stand-in: the answer is typed as soon as the [Y/n] prompt is written, and echoed with its newline. */
 function terminal(answer) {
   const input = new PassThrough();
   let text = '';
   const output = new Writable({
     write(chunk, _encoding, done) {
       text += chunk;
-      if (String(chunk).includes('[y/N]')) input.write(`${answer}\n`);
+      if (String(chunk).includes('[Y/n]')) {
+        input.write(`${answer}\n`);
+        text += `${answer}\n`;
+      }
       done();
     },
   });
@@ -149,8 +153,10 @@ describe('setup without a terminal', () => {
     const before = snapshot(root);
     const result = runScript(root, env);
     assert.equal(result.status, 1);
-    assert.match(result.stdout, /\[deps\] missing: node_modules is missing/);
-    assert.match(result.stdout, /Missing:\n {2}deps: node_modules is missing; run `mise run setup` in a terminal/);
+    assert.equal(result.stdout.split('\n')[0], `== ${basename(root)}: setup ==`);
+    assert.match(result.stdout, /^ {2}missing {2}install dependencies: node_modules is missing$/m);
+    assert.match(result.stdout, /No terminal on stdin: checked only, nothing was written/);
+    assert.match(result.stdout, new RegExp(`^${basename(root)}: done 0, skipped 0, missing 1, failed 0$`, 'm'));
     assert.equal(calls(log), '');
     assert.deepEqual(snapshot(root), before);
   });
@@ -161,23 +167,37 @@ describe('setup without a terminal', () => {
     const before = snapshot(root);
     const result = runScript(root, env);
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /Done:\n {2}deps: already in place/);
+    assert.match(result.stdout, /^ {2}present {2}install dependencies: node_modules matches package-lock.json/m);
+    assert.match(result.stdout, new RegExp(`^${basename(root)}: done 0, skipped 0, missing 0, failed 0$`, 'm'));
     assert.equal(calls(log), '');
     assert.deepEqual(snapshot(root), before);
   });
 });
 
 describe('setup in a terminal', () => {
-  it('shows the check before asking, runs deps when confirmed, and summarizes done', async () => {
+  it('asks [Y/n], runs deps when confirmed, shows no command output, and summarizes done', async () => {
     const { root, env, log } = fixture();
     const term = terminal('y');
     const code = await runSetup({ root, env, input: term.input, output: term.output, interactive: true });
     const text = term.text();
     assert.equal(code, 0);
-    assert.ok(text.indexOf('[deps] missing') < text.indexOf('[y/N]'), 'check result is shown before the prompt');
+    assert.match(text, /^ {2}Install dependencies\? \[Y\/n\] y$/m);
     assert.match(calls(log), /^mise run deps MISE_TASK_RUN_AUTO_INSTALL=false\nnpm ci\n$/);
-    assert.match(text, /Done:\n {2}deps: applied;/);
+    assert.match(text, /^ {2}done {5}install dependencies: node_modules matches package-lock.json/m);
+    assert.match(text, new RegExp(`^${basename(root)}: done 1, skipped 0, missing 0, failed 0$`, 'm'));
+    assert.doesNotMatch(text, /npm-progress-noise/, 'a successful command output is not shown');
   });
+
+  it('accepts the default when the answer is only Enter', async () => {
+    const { root, env, log } = fixture();
+    const term = terminal('');
+    const code = await runSetup({ root, env, input: term.input, output: term.output, interactive: true });
+    assert.equal(code, 0);
+    assert.match(calls(log), /npm ci/);
+    assert.match(term.text(), /^ {2}done {5}install dependencies/m);
+  });
+
+  // Every setup step in this repository is default-yes (none can lose data), so there is no default-no case to test.
 
   it('skips a declined step without running it, and exits non-zero', async () => {
     const { root, env, log } = fixture();
@@ -185,7 +205,8 @@ describe('setup in a terminal', () => {
     const code = await runSetup({ root, env, input: term.input, output: term.output, interactive: true });
     assert.equal(code, 1);
     assert.equal(calls(log), '');
-    assert.match(term.text(), /Skipped:\n {2}deps: declined/);
+    assert.match(term.text(), /^ {2}skipped {2}install dependencies \(declined\)$/m);
+    assert.match(term.text(), new RegExp(`^${basename(root)}: done 0, skipped 1, missing 0, failed 0$`, 'm'));
   });
 
   it('classifies a failed deps run as missing and keeps reporting', async () => {
@@ -194,7 +215,9 @@ describe('setup in a terminal', () => {
     const code = await runSetup({ root, env: { ...env, FAKE_NPM_FAIL: '1' }, input: term.input, output: term.output, interactive: true });
     assert.equal(code, 1);
     assert.match(calls(log), /npm ci/);
-    assert.match(term.text(), /Missing:\n {2}deps: failed: mise run deps exited with 1/);
+    assert.match(term.text(), /^ {2}failed {3}install dependencies: exited with status 1$/m);
+    assert.match(term.text(), /^ {4}npm-error-line$/m, 'the failed command output is shown, indented');
+    assert.match(term.text(), new RegExp(`^${basename(root)}: done 0, skipped 0, missing 0, failed 1$`, 'm'));
   });
 
   it('asks nothing when every step is already in place', async () => {
@@ -203,7 +226,7 @@ describe('setup in a terminal', () => {
     const term = terminal('y');
     const code = await runSetup({ root, env, input: term.input, output: term.output, interactive: true });
     assert.equal(code, 0);
-    assert.doesNotMatch(term.text(), /\[y\/N\]/);
+    assert.doesNotMatch(term.text(), /\[Y\/n\]/);
     assert.equal(calls(log), '');
   });
 });

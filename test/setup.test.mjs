@@ -1,5 +1,7 @@
 // The setup script must never write unless a person confirms it in a terminal.
 // Fake `mise` and `npm` executables on PATH record what would have run; no network.
+// Each fixture is its own Git repository, and the Git variables of a running hook are
+// removed, so `git config` never reaches the real repository.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,8 +32,20 @@ function write(path, content) {
   writeFileSync(path, content);
 }
 
-/** A repository-like root with a lockfile and fake mise and npm on PATH. */
-function fixture() {
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+
+function git(root, ...args) {
+  const result = spawnSync('git', args, { cwd: root, env: baseEnv, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+function hooksPath(root) {
+  return spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: root, env: baseEnv, encoding: 'utf8' }).stdout.trim();
+}
+
+/** A Git repository with a lockfile and fake mise and npm on PATH; hooks are enabled unless `hooks` is false. */
+function fixture({ hooks = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'setup-root-'));
   const bin = mkdtempSync(join(tmpdir(), 'setup-bin-'));
   directories.push(root, bin);
@@ -54,7 +68,9 @@ mkdir -p node_modules && cp package-lock.json node_modules/.package-lock.json
 `);
   chmodSync(join(bin, 'mise'), 0o755);
   chmodSync(join(bin, 'npm'), 0o755);
-  return { root, bin, log, env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_LOG: log } };
+  git(root, 'init', '--quiet');
+  if (hooks) git(root, 'config', 'core.hooksPath', '.githooks');
+  return { root, bin, log, env: { ...baseEnv, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_LOG: log } };
 }
 
 function installDeps(root) {
@@ -144,6 +160,40 @@ describe('checkDeps', () => {
     const before = snapshot(root);
     checkDeps(root);
     assert.deepEqual(snapshot(root), before);
+  });
+});
+
+describe('the hooks step', () => {
+  it('reports unset hooks without a terminal and leaves the Git config alone', () => {
+    const { root, env } = fixture({ hooks: false });
+    installDeps(root);
+    const result = runScript(root, env);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /^ {2}missing {2}enable git hooks: core.hooksPath is unset, not .githooks$/m);
+    assert.equal(hooksPath(root), '');
+  });
+
+  it('sets core.hooksPath to .githooks when confirmed', async () => {
+    const { root, env, log } = fixture({ hooks: false });
+    installDeps(root);
+    const term = terminal('');
+    const code = await runSetup({ root, env, input: term.input, output: term.output, interactive: true });
+    assert.equal(code, 0);
+    assert.match(term.text(), /^ {2}Enable the git hooks \(core.hooksPath .githooks\)\? \[Y\/n\] $/m);
+    assert.match(term.text(), /^ {2}done {5}enable git hooks: core.hooksPath is .githooks$/m);
+    assert.equal(hooksPath(root), '.githooks');
+    assert.equal(calls(log), '', 'enabling hooks runs no mise task');
+  });
+
+  it('keeps another hooks path when declined', async () => {
+    const { root, env } = fixture({ hooks: false });
+    installDeps(root);
+    git(root, 'config', 'core.hooksPath', 'elsewhere');
+    const term = terminal('n');
+    const code = await runSetup({ root, env, input: term.input, output: term.output, interactive: true });
+    assert.equal(code, 1);
+    assert.match(term.text(), /^ {2}skipped {2}enable git hooks \(declined\)$/m);
+    assert.equal(hooksPath(root), 'elsewhere');
   });
 });
 

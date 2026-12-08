@@ -70,6 +70,24 @@ function runMise(root, args, env) {
   return { ok: true, output: '' };
 }
 
+const HOOKS_PATH = '.githooks';
+
+/** Read-only: the repository's shared Git config points core.hooksPath at the tracked .githooks directory. */
+function checkHooks(root, env) {
+  const result = spawnSync('git', ['config', '--get', 'core.hooksPath'], { cwd: root, env, encoding: 'utf8' });
+  if (result.error) return { ok: false, reason: `could not run git: ${result.error.code}` };
+  const value = result.status === 0 ? result.stdout.trim() : '';
+  if (value === HOOKS_PATH) return { ok: true, reason: `core.hooksPath is ${HOOKS_PATH}` };
+  return { ok: false, reason: `core.hooksPath is ${value ? `'${value}'` : 'unset'}, not ${HOOKS_PATH}` };
+}
+
+function enableHooks(root, env) {
+  const result = spawnSync('git', ['config', 'core.hooksPath', HOOKS_PATH], { cwd: root, env, encoding: 'utf8' });
+  if (result.error) return { ok: false, reason: `could not start: ${result.error.code}`, output: '' };
+  if (result.status !== 0) return { ok: false, reason: `exited with status ${result.status}`, output: outputOf(result) };
+  return { ok: true, output: '' };
+}
+
 const steps = [
   {
     name: 'deps',
@@ -77,6 +95,13 @@ const steps = [
     question: 'Install dependencies',
     check: checkDeps,
     apply: (root, env) => runMise(root, ['run', 'deps'], env),
+  },
+  {
+    name: 'hooks',
+    title: 'enable git hooks',
+    question: `Enable the git hooks (core.hooksPath ${HOOKS_PATH})`,
+    check: checkHooks,
+    apply: enableHooks,
   },
 ];
 
@@ -92,7 +117,7 @@ export async function runSetup({ root = defaultRoot, input, output, interactive,
   output.write(`== ${name}: setup ==\n`);
   try {
     for (const step of steps) {
-      const check = step.check(root);
+      const check = step.check(root, env);
       if (check.ok) {
         line('present', `${step.title}: ${check.reason}`);
         results.push({ title: step.title, status: 'present', reason: check.reason });
@@ -117,7 +142,7 @@ export async function runSetup({ root = defaultRoot, input, output, interactive,
         results.push({ title: step.title, status: 'failed', reason: applied.reason });
         continue;
       }
-      const after = step.check(root);
+      const after = step.check(root, env);
       if (after.ok) {
         line('done', `${step.title}: ${after.reason}`);
         results.push({ title: step.title, status: 'done', reason: after.reason });

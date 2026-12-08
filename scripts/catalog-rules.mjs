@@ -26,6 +26,7 @@ const allowedRootFiles = [
   'categories.yaml',
   'manufacturers.yaml',
   'mise.toml',
+  'orca.yaml',
   'package-lock.json',
   'package.json',
   'schema/categories.schema.json',

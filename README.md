@@ -118,26 +118,28 @@ verification records are kept by ModioHub, not in this catalog.
 
 ## Checks
 
-Run the same checks as CI from a Git checkout with Node.js 24 and
-[uv](https://docs.astral.sh/uv/):
+With [mise](https://mise.jdx.dev/) installed in a Git checkout, `mise install`
+provides the pinned Node.js, uv and gitleaks versions, and `mise run deps`
+installs the locked dependencies. Then:
 
-```sh
-npm ci
-npm run check
-```
+- `mise run check` is the fast gate: the tests, catalog validation, the W3C
+  WoT validation, the other Thing Model static checks and a
+  [gitleaks](https://github.com/gitleaks/gitleaks) secret scan of the working
+  tree. CI runs it on every push and pull request to `develop`.
+- `mise run check:full` adds a secret scan of the full Git history
+  (`mise run check:history`) and checks that every commit subject after
+  `main` is a Conventional Commits header. CI runs it on pull requests to `main`.
+- `mise run test` runs the tests, which show that each validation rule and
+  static check rejects the bad data it exists for; give test files or glob
+  patterns (`mise run test test/setup.test.mjs`) to run only those.
 
-`npm test` shows that each validation rule and static check rejects the bad
-data it exists for. `npm run wot` runs the W3C WoT validation, and
+`npm run wot` runs the W3C WoT validation alone, and
 `uv run --locked --script scripts/check-thing-models.py` the other static
 checks; `--changed-since REF` limits the latter to packages changed since a
-Git ref, as pull requests do in CI.
+Git ref.
 
-## Secret scan
-
-CI runs [gitleaks](https://github.com/gitleaks/gitleaks) over the Git history
-on every pull request. With [mise](https://mise.jdx.dev/) installed,
-`mise run check:history` runs the same scan locally; `mise install` provides the
-pinned Node.js, uv and gitleaks versions.
+`mise run setup`, run once per clone in a terminal, installs the dependencies
+and sets `core.hooksPath` to `.githooks`, so each commit runs `mise run check`.
 
 ## License
 

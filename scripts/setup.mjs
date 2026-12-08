@@ -1,14 +1,17 @@
 // Initialize this clone once: `mise run setup`, run by a person in a terminal.
-// Every step is checked read-only first and skipped when it is in place. Both steps here (deps and the git hooks) are
-// low-risk: idempotent, writing only ignored local material or this repository's Git config, with no secrets, so a
-// step that is not in place runs without asking. A command's own output is captured and shown only when its step fails.
-// Without a terminal on stdin nothing runs and nothing is written: the script reports what is missing and exits non-zero.
-// A failed step affects only itself and is listed in the summary.
-// With WS_SETUP_SUMMARY=1 (set by a caller that initializes several repositories) stdout carries no per-step progress,
-// only the output tail of a failed step and one final line of non-zero counts, such as `ready 1, done 1`.
+// Every step is checked read-only first and skipped when it is in place. Both steps here (deps and enabling unset git
+// hooks) are low-risk: idempotent, writing only ignored local material or this repository's Git config, with no
+// secrets, so a step that is not in place runs without asking. Replacing a core.hooksPath set to another value
+// overwrites configuration, so it asks [Y/n] first (Enter accepts). A command's own output is captured and shown only
+// when its step fails. Without a terminal on stdin nothing runs and nothing is written: the script reports what is
+// missing and exits non-zero. A declined or failed step affects only itself; the run fails only when a step is missing
+// or failed. With WS_SETUP_SUMMARY=1 (set by a caller that initializes several repositories) stdout carries no
+// per-step progress, only the unindented output tail of a failed step and one final summary line such as
+// `ready 1, done 1`; questions go to stderr prefixed with the repository name.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,9 +31,10 @@ const UV_SCRIPTS = ['scripts/check-thing-models.py', 'test/check-thing-models.te
 
 /** Read-only and offline: uv reports the script environment up to date with its lockfile. */
 function checkUvScript(root, script, env) {
+  // A read-only check: a mise shim must not install a missing uv here.
   const result = spawnSync('uv', ['sync', '--locked', '--offline', '--check', '--script', script], {
     cwd: root,
-    env: { ...env, UV_PYTHON_DOWNLOADS: 'never' },
+    env: { ...env, UV_PYTHON_DOWNLOADS: 'never', MISE_AUTO_INSTALL: 'false' },
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -103,7 +107,12 @@ function checkHooks(root, env) {
   if (result.error) return { ok: false, reason: `could not run git: ${result.error.code}` };
   const value = result.status === 0 ? result.stdout.trim() : '';
   if (value === HOOKS_PATH) return { ok: true, reason: `core.hooksPath is ${HOOKS_PATH}` };
-  return { ok: false, reason: `core.hooksPath is ${value ? `'${value}'` : 'unset'}, not ${HOOKS_PATH}` };
+  // Replacing another value overwrites configuration, so it is confirmed; enabling an unset one is not.
+  return {
+    ok: false,
+    reason: `core.hooksPath is ${value ? `'${value}'` : 'unset'}, not ${HOOKS_PATH}`,
+    confirm: value ? `Replace core.hooksPath '${value}' with ${HOOKS_PATH}` : null,
+  };
 }
 
 function enableHooks(root, env) {
@@ -128,25 +137,49 @@ const steps = [
   },
 ];
 
-/** The summary-mode line: non-zero counts of ready, done and skipped, then the missing and failed step names. */
+/**
+ * The summary line: the non-zero ready, done, skipped and missing counts (a failed step counts as missing), then the
+ * missing and failed step names; `nothing to do` when every count is zero.
+ */
 function summaryLine(results) {
   const count = status => results.filter(result => result.status === status).length;
-  const parts = [['ready', count('present')], ['done', count('done')], ['skipped', count('skipped')]]
+  const parts = [['ready', count('present')], ['done', count('done')], ['skipped', count('skipped')], ['missing', count('missing') + count('failed')]]
     .filter(([, n]) => n > 0)
     .map(([label, n]) => `${label} ${n}`);
   const missing = results
     .filter(result => result.status === 'missing' || result.status === 'failed')
     .map(result => (result.status === 'failed' ? `${result.title} (failed)` : result.title));
   if (missing.length) parts.push(`missing: ${missing.join(', ')}`);
-  return parts.join(', ');
+  return parts.join(', ') || 'nothing to do';
+}
+
+/** Ask one [Y/n] question on `questions` and read a line from `input`: Enter accepts, end of input declines. */
+function confirm(input, questions, question) {
+  return new Promise(resolveAnswer => {
+    const reader = createInterface({ input, terminal: false });
+    let answered = false;
+    questions.write(`${question}? [Y/n] `);
+    reader.once('line', line => {
+      answered = true;
+      reader.close();
+      resolveAnswer(/^(y(es)?)?$/i.test(line.trim()));
+    });
+    reader.once('close', () => {
+      if (answered) return;
+      questions.write('\n');
+      resolveAnswer(false);
+    });
+  });
 }
 
 /**
- * Run every step. Returns the exit code: 0 only when every step is done or present.
- * `interactive` is true only when stdin is a terminal; otherwise nothing runs and nothing is written.
- * No step here asks a question, so it reads nothing from stdin.
+ * Run every step. Returns the exit code: non-zero when a step is missing or failed; a declined step alone gives 0.
+ * `interactive` is true only when stdin is a terminal; otherwise nothing runs and nothing is written. A question is
+ * read from `input` and written to `output`, or to `errorOutput` in summary mode.
  */
-export async function runSetup({ root = defaultRoot, output, interactive, env = process.env }) {
+export async function runSetup({
+  root = defaultRoot, output, interactive, env = process.env, input = process.stdin, errorOutput = process.stderr,
+}) {
   const summary = env.WS_SETUP_SUMMARY === '1';
   const name = repositoryName(root, env);
   const line = (status, text) => { if (!summary) output.write(`  ${status.padEnd(9)}${text}\n`); };
@@ -162,6 +195,11 @@ export async function runSetup({ root = defaultRoot, output, interactive, env = 
     if (!interactive) {
       line('missing', `${step.title}: ${check.reason}`);
       results.push({ title: step.title, status: 'missing', reason: check.reason });
+      continue;
+    }
+    if (check.confirm && !(await confirm(input, summary ? errorOutput : output, summary ? `${name}: ${check.confirm}` : `  ${check.confirm}`))) {
+      line('skipped', `${step.title} (declined)`);
+      results.push({ title: step.title, status: 'skipped', reason: 'declined' });
       continue;
     }
     const applied = step.apply(root, env);
@@ -183,14 +221,13 @@ export async function runSetup({ root = defaultRoot, output, interactive, env = 
     }
   }
 
-  const code = results.every(result => result.status === 'done' || result.status === 'present') ? 0 : 1;
+  const code = results.some(result => result.status === 'missing' || result.status === 'failed') ? 1 : 0;
   if (summary) {
     output.write(`${summaryLine(results)}\n`);
     return code;
   }
-  const count = status => results.filter(result => result.status === status).length;
   if (!interactive) output.write('No terminal on stdin: checked only, nothing was written. Run `mise run setup` in a terminal to apply the missing steps.\n');
-  output.write(`${name}: done ${count('done')}, skipped ${count('skipped')}, missing ${count('missing')}, failed ${count('failed')}\n`);
+  output.write(`${name}: ${summaryLine(results)}\n`);
   for (const result of results.filter(result => result.status === 'missing' || result.status === 'failed')) {
     output.write(`  ${result.status.padEnd(9)}${result.title}: ${result.reason}\n`);
   }

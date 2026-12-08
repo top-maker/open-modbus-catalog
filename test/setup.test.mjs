@@ -126,8 +126,10 @@ function terminal() {
   return { input, output, errorOutput, text: () => text, errors: () => errors };
 }
 
-async function runInTerminal(root, env) {
+async function runInTerminal(root, env, answers = null) {
   const term = terminal();
+  // Answers typed at the terminal, then end of input; without them nobody types.
+  if (answers !== null) term.input.end(answers);
   const code = await runSetup({ root, env, input: term.input, output: term.output, errorOutput: term.errorOutput, interactive: true });
   return { code, text: term.text(), errors: term.errors() };
 }
@@ -197,7 +199,7 @@ describe('setup without a terminal', () => {
     assert.match(result.stdout, /^ {2}missing {2}install dependencies: node_modules is missing$/m);
     assert.match(result.stdout, /^ {2}missing {2}enable git hooks: core.hooksPath is unset, not .githooks$/m);
     assert.match(result.stdout, /No terminal on stdin: checked only, nothing was written/);
-    assert.match(result.stdout, new RegExp(`^${basename(root)}: done 0, skipped 0, missing 2, failed 0$`, 'm'));
+    assert.match(result.stdout, new RegExp(`^${basename(root)}: missing 2, missing: install dependencies, enable git hooks$`, 'm'));
     assert.equal(calls(log), '');
     assert.equal(hooksPath(root), '');
     assert.deepEqual(snapshot(root), before);
@@ -210,7 +212,7 @@ describe('setup without a terminal', () => {
     const result = runScript(root, env);
     assert.equal(result.status, 0);
     assert.match(result.stdout, /^ {2}present {2}install dependencies: node_modules matches package-lock.json/m);
-    assert.match(result.stdout, new RegExp(`^${basename(root)}: done 0, skipped 0, missing 0, failed 0$`, 'm'));
+    assert.match(result.stdout, new RegExp(`^${basename(root)}: ready 2$`, 'm'));
     assert.equal(calls(log), '');
     assert.deepEqual(snapshot(root), before);
   });
@@ -219,7 +221,7 @@ describe('setup without a terminal', () => {
     const { root, env } = fixture({ hooks: false });
     const result = runScript(root, { ...env, WS_SETUP_SUMMARY: '1' });
     assert.equal(result.status, 1);
-    assert.equal(result.stdout, 'missing: install dependencies, enable git hooks\n');
+    assert.equal(result.stdout, 'missing 2, missing: install dependencies, enable git hooks\n');
   });
 });
 
@@ -232,18 +234,41 @@ describe('setup in a terminal', () => {
     assert.match(calls(log), /^mise run deps MISE_TASK_RUN_AUTO_INSTALL=false\nnpm ci\nuv sync --locked\n$/);
     assert.match(text, /^ {2}done {5}install dependencies: node_modules matches package-lock.json/m);
     assert.match(text, /^ {2}done {5}enable git hooks: core.hooksPath is .githooks$/m);
-    assert.match(text, new RegExp(`^${basename(root)}: done 2, skipped 0, missing 0, failed 0$`, 'm'));
+    assert.match(text, new RegExp(`^${basename(root)}: done 2$`, 'm'));
     assert.doesNotMatch(text, /npm-progress-noise/, 'a successful command output is not shown');
     assert.equal(hooksPath(root), '.githooks');
   });
 
-  it('replaces another hooks path with .githooks', async () => {
+  it('replaces another hooks path with .githooks only after a yes', async () => {
     const { root, env } = fixture({ hooks: false });
     installDeps(root);
     git(root, 'config', 'core.hooksPath', 'elsewhere');
-    const { code } = await runInTerminal(root, env);
+    const { code, text } = await runInTerminal(root, env, '\n');
     assert.equal(code, 0);
+    assert.match(text, /^ {2}Replace core\.hooksPath 'elsewhere' with \.githooks\? \[Y\/n\] /m);
     assert.equal(hooksPath(root), '.githooks');
+  });
+
+  it('keeps another hooks path when the replacement is declined, without failing', async () => {
+    const { root, env } = fixture({ hooks: false });
+    installDeps(root);
+    git(root, 'config', 'core.hooksPath', 'elsewhere');
+    const { code, text } = await runInTerminal(root, env, 'n\n');
+    assert.equal(code, 0);
+    assert.equal(hooksPath(root), 'elsewhere');
+    // No terminal echoes the answer here, so the step line follows the question on the same line.
+    assert.match(text, / {2}skipped {2}enable git hooks \(declined\)$/m);
+    assert.match(text, new RegExp(`^${basename(root)}: ready 1, skipped 1$`, 'm'));
+  });
+
+  it('asks on stderr with the repository name in summary mode', async () => {
+    const { root, env } = fixture({ hooks: false });
+    installDeps(root);
+    git(root, 'config', 'core.hooksPath', 'elsewhere');
+    const { code, text, errors } = await runInTerminal(root, { ...env, WS_SETUP_SUMMARY: '1' }, 'n\n');
+    assert.equal(code, 0);
+    assert.equal(text, 'ready 1, skipped 1\n');
+    assert.equal(errors, `${basename(root)}: Replace core.hooksPath 'elsewhere' with .githooks? [Y/n] `);
   });
 
   it('runs deps when only a uv environment is outdated', async () => {
@@ -263,7 +288,7 @@ describe('setup in a terminal', () => {
     assert.match(text, /^ {2}failed {3}install dependencies: exited with status 1$/m);
     assert.match(text, /^ {4}npm-error-line$/m, 'the failed command output is shown, indented');
     assert.match(text, /^ {2}done {5}enable git hooks/m);
-    assert.match(text, new RegExp(`^${basename(root)}: done 1, skipped 0, missing 0, failed 1$`, 'm'));
+    assert.match(text, new RegExp(`^${basename(root)}: done 1, missing 1, missing: install dependencies \\(failed\\)$`, 'm'));
   });
 
   it('runs nothing when every step is already in place', async () => {
@@ -304,7 +329,7 @@ describe('setup in summary mode (WS_SETUP_SUMMARY=1)', () => {
     const { code, text } = await runInTerminal(root, { ...env, WS_SETUP_SUMMARY: '1', FAKE_NPM_FAIL: noisy });
     assert.equal(code, 1);
     const lines = text.trimEnd().split('\n');
-    assert.equal(lines.at(-1), 'ready 1, missing: install dependencies (failed)');
+    assert.equal(lines.at(-1), 'ready 1, missing 1, missing: install dependencies (failed)');
     assert.equal(lines.length, 21);
     assert.equal(lines[0], 'noise-12');
     assert.equal(lines.at(-2), 'npm-error-line');

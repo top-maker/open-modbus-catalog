@@ -1,9 +1,12 @@
 name: Catalog validation
 
+# Pushes and pull requests to the base branch develop run the fast gate (check);
+# pull requests from develop to main run the release gate (check:full).
 on:
   pull_request:
+    branches: [develop, main]
   push:
-    branches: [main]
+    branches: [develop]
 
 permissions:
   contents: read
@@ -13,37 +16,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
+  check:
+    if: github.event_name == 'push' || github.base_ref == 'develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # Same pinned Node.js, uv and tasks as on developer machines.
+      # Same pinned Node.js, uv, gitleaks and tasks as on developer machines.
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
           version: '2026.10.1'
-          install_args: node uv
+          install_args: node uv gitleaks
       - run: mise run deps
       - run: mise run check
 
-  thing-models:
+  check-full:
+    name: check:full
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      # The full history: the secret scan covers every fetched ref, and the commit
+      # format check reads origin/main..HEAD.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          version: 0.11.19
-      # The static checks: a pull request checks the packages it changes (all
-      # when the checks or presets change); a push to main checks every package.
-      - env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
-        run: |
-          if [ "$EVENT" = pull_request ]; then
-            uv run --locked --script scripts/check-thing-models.py --changed-since "origin/$BASE"
-          else
-            uv run --locked --script scripts/check-thing-models.py
-          fi
+          version: '2026.10.1'
+          install_args: node uv gitleaks
+      - run: mise run deps
+      - run: mise run check:full

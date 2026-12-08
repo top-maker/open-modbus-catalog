@@ -4,7 +4,7 @@
   "scripts": {
     "validate": "node scripts/validate-catalog.mjs",
     "wot": "node scripts/check-wot.mjs",
-    "test": "node --test 'test/*.test.mjs' && uv run --locked --script test/check-thing-models.test.py",
+    "test": "node scripts/test.mjs",
     "check": "npm test && npm run validate && npm run wot && uv run --locked --script scripts/check-thing-models.py"
   },
   "devDependencies": {

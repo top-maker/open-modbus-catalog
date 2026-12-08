@@ -11,10 +11,10 @@ import { SaxesParser } from 'saxes';
 import { LineCounter, parseDocument } from 'yaml';
 
 const allowedRootFiles = [
+  '.githooks/pre-commit',
   '.github/ISSUE_TEMPLATE/product-feedback.md',
   '.github/dependabot.yaml',
   '.github/pull_request_template.md',
-  '.github/workflows/gitleaks.yaml',
   '.github/workflows/validate.yaml',
   '.gitignore',
   '.gitleaks.toml',
@@ -33,13 +33,16 @@ const allowedRootFiles = [
   'schema/product.schema.json',
   'schema/simulation-presets.schema.json',
   'scripts/catalog-rules.mjs',
+  'scripts/check-commit-messages.mjs',
   'scripts/check-thing-models.py',
   'scripts/check-thing-models.py.lock',
   'scripts/check-wot.mjs',
   'scripts/setup.mjs',
   'scripts/simulation.py',
+  'scripts/test.mjs',
   'scripts/validate-catalog.mjs',
   'simulation-presets.yaml',
+  'test/check-commit-messages.test.mjs',
   'test/check-thing-models.test.py',
   'test/check-thing-models.test.py.lock',
   'test/setup.test.mjs',

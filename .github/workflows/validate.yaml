@@ -1,12 +1,10 @@
 name: Catalog validation
 
-# Pushes and pull requests to the base branch develop run the fast gate (check);
-# pull requests from develop to main run the release gate (check:full).
+# Pull requests to the base branch develop run the fast gate (check); pull
+# requests from develop to main run the release gate (check:full).
 on:
   pull_request:
     branches: [develop, main]
-  push:
-    branches: [develop]
 
 permissions:
   contents: read
@@ -17,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.event_name == 'push' || github.base_ref == 'develop'
+    if: github.base_ref == 'develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,7 +30,7 @@ jobs:
 
   check-full:
     name: check:full
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

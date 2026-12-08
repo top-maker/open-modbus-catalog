@@ -125,7 +125,7 @@ installs the locked dependencies. Then:
 - `mise run check` is the fast gate: the tests, catalog validation, the W3C
   WoT validation, the other Thing Model static checks and a
   [gitleaks](https://github.com/gitleaks/gitleaks) secret scan of the working
-  tree. CI runs it on every push and pull request to `develop`.
+  tree. CI runs it on every pull request to `develop`.
 - `mise run check:full` adds a secret scan of the full Git history
   (`mise run check:history`) and checks that every commit subject after
   `main` is a Conventional Commits header. CI runs it on pull requests to `main`.

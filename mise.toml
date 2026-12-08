@@ -21,10 +21,18 @@ raw = true
 # check and check:full are the only tasks the commit hook and CI call.
 [tasks.check]
 description = "Fast core gate (commit hook, CI on develop): tests, catalog validation, WoT, Thing Model static checks, working-tree secret scan"
-run = [
-  "npm run check",
-  "gitleaks dir --redact --no-banner --config .gitleaks.toml .",
-]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+npm run check
+# gitleaks dir does not honour .gitignore: scan a private copy of the files git does not ignore.
+scan=$(mktemp -d "${TMPDIR:-/tmp}/omc-check-scan.XXXXXX")
+trap 'rm -rf -- "$scan"' EXIT
+git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' file; do
+  if [ -f "$file" ]; then cp --parents -t "$scan" -- "$file"; fi
+done
+(cd "$scan" && gitleaks dir --redact --no-banner --config "$OLDPWD/.gitleaks.toml" .)
+"""
 
 [tasks."check:full"]
 description = "Release gate, run by CI on pull requests into main: check, the full-history secret scan and the commit subjects of main..HEAD"

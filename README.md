@@ -140,6 +140,7 @@ Git ref.
 
 `mise run setup`, run once per clone in a terminal, installs the dependencies
 and sets `core.hooksPath` to `.githooks`, so each commit runs `mise run check`.
+It asks nothing and skips each step that is already in place.
 
 ## License
 

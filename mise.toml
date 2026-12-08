@@ -13,7 +13,7 @@ run = [
 ]
 
 [tasks.setup]
-description = "Initialize this clone once in a terminal: confirm each step (deps, git hooks); reports only without one"
+description = "Initialize this clone once in a terminal: install deps and enable git hooks where not in place; reports only without one"
 quiet = true
 run = "node scripts/setup.mjs"
 raw = true

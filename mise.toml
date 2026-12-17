@@ -3,6 +3,11 @@ node = "24.16.0"
 uv = "0.11.19"
 gitleaks = "8.30.1"
 
+[env]
+# Set the locale before task shells start, independent of editor locale inheritance.
+LANG = '{{ os(linux="C.UTF-8", macos="en_US.UTF-8", windows="C") }}'
+LC_ALL = '{{ os(linux="C.UTF-8", macos="en_US.UTF-8", windows="C") }}'
+
 [tasks.deps]
 description = "Install the npm dependencies and the uv script environments from their lockfiles"
 quiet = true

@@ -217,11 +217,16 @@ describe('setup without a terminal', () => {
     assert.deepEqual(snapshot(root), before);
   });
 
-  it('prints only the summary line in summary mode', () => {
+  it('prints missing details before the summary line in summary mode', () => {
     const { root, env } = fixture({ hooks: false });
     const result = runScript(root, { ...env, WS_SETUP_SUMMARY: '1' });
     assert.equal(result.status, 1);
-    assert.equal(result.stdout, 'missing 2, missing: install dependencies, enable git hooks\n');
+    assert.equal(result.stdout, [
+      'missing: install dependencies: node_modules is missing (fix: mise run deps)',
+      'missing: enable git hooks: core.hooksPath is unset, not .githooks (fix: git config core.hooksPath .githooks)',
+      'missing 2, missing: install dependencies, enable git hooks',
+      '',
+    ].join('\n'));
   });
 });
 
@@ -321,7 +326,7 @@ describe('setup in summary mode (WS_SETUP_SUMMARY=1)', () => {
     assert.equal(text, 'done 2\n');
   });
 
-  it('shows the failed command output tail, at most 20 lines, before the summary line', async () => {
+  it('shows failed detail and command output tail, at most 20 lines, before the summary line', async () => {
     const { root, env } = fixture();
     const noisy = join(root, 'noisy');
     write(noisy, `${Array.from({ length: 30 }, (_, i) => `noise-${i + 1}`).join('\n')}\n`);
@@ -329,9 +334,10 @@ describe('setup in summary mode (WS_SETUP_SUMMARY=1)', () => {
     const { code, text } = await runInTerminal(root, { ...env, WS_SETUP_SUMMARY: '1', FAKE_NPM_FAIL: noisy });
     assert.equal(code, 1);
     const lines = text.trimEnd().split('\n');
+    assert.equal(lines[0], 'failed: install dependencies: exited with status 1 (fix: mise run deps)');
     assert.equal(lines.at(-1), 'ready 1, missing 1, missing: install dependencies (failed)');
-    assert.equal(lines.length, 21);
-    assert.equal(lines[0], 'noise-12');
+    assert.equal(lines.length, 22);
+    assert.equal(lines[1], 'noise-12');
     assert.equal(lines.at(-2), 'npm-error-line');
   });
 });

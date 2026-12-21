@@ -126,12 +126,14 @@ const steps = [
   {
     name: 'deps',
     title: 'install dependencies',
+    fix: 'mise run deps',
     check: checkDeps,
     apply: (root, env) => runMise(root, ['run', 'deps'], env),
   },
   {
     name: 'hooks',
     title: 'enable git hooks',
+    fix: `git config core.hooksPath ${HOOKS_PATH}`,
     check: checkHooks,
     apply: enableHooks,
   },
@@ -183,6 +185,11 @@ export async function runSetup({
   const summary = env.WS_SETUP_SUMMARY === '1';
   const name = repositoryName(root, env);
   const line = (status, text) => { if (!summary) output.write(`  ${status.padEnd(9)}${text}\n`); };
+  const summaryDetail = (status, step, reason) => {
+    if (!summary) return;
+    const suffix = step.fix ? ` (fix: ${step.fix})` : '';
+    output.write(`${status}: ${step.title}: ${reason}${suffix}\n`);
+  };
   const results = [];
   if (!summary) output.write(`== ${name}: setup ==\n`);
   for (const step of steps) {
@@ -194,6 +201,7 @@ export async function runSetup({
     }
     if (!interactive) {
       line('missing', `${step.title}: ${check.reason}`);
+      summaryDetail('missing', step, check.reason);
       results.push({ title: step.title, status: 'missing', reason: check.reason });
       continue;
     }
@@ -205,6 +213,7 @@ export async function runSetup({
     const applied = step.apply(root, env);
     if (!applied.ok) {
       line('failed', `${step.title}: ${applied.reason}`);
+      summaryDetail('failed', step, applied.reason);
       const tail = applied.output ? applied.output.split('\n').slice(-TAIL_LINES) : [];
       for (const text of tail) output.write(summary ? `${text}\n` : `    ${text}\n`);
       results.push({ title: step.title, status: 'failed', reason: applied.reason });
@@ -217,6 +226,7 @@ export async function runSetup({
     } else {
       const reason = `still not in place after the command: ${after.reason}`;
       line('failed', `${step.title}: ${reason}`);
+      summaryDetail('failed', step, reason);
       results.push({ title: step.title, status: 'failed', reason });
     }
   }

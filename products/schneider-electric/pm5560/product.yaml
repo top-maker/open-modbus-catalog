@@ -19,6 +19,81 @@ specs:
   value: Up to the 63rd harmonic on all voltage and current inputs
 - label: Communication
   value: RS-485 Modbus RTU; Ethernet Modbus TCP/IP, EtherNet/IP and BACnet/IP
+attributes:
+  wiring:
+    value: [1P2W, 1P3W, 3P3W, 3P4W]
+    choice: configurable
+    sources:
+    - { document: manual, reference: 'PDF pages 27–29, Meter wiring considerations, Power system table' }
+    - { document: manual, reference: 'PDF page 44, Basic setup parameters table, Power System' }
+  currentConnection:
+    value: [transformer]
+    sources:
+    - { document: manual, reference: 'PDF page 238, Current inputs table, Maximum CT primary and CT secondary' }
+  ratedVoltage:
+    value:
+    - { ln: { min: 20, max: 400 }, ll: { min: 20, max: 690 } }
+    note: 'These are the specified accuracy range for wye systems; for delta systems it is 20–600 V L-L. The product is UL listed up to 347 V L-N / 600 V L-L.'
+    sources:
+    - { document: manual, reference: 'PDF page 238, Voltage inputs table, Specified accuracy range' }
+  ratedCurrent:
+    value:
+    - { reference: 1, max: 10 }
+    - { reference: 5, max: 10 }
+    choice: configurable
+    note: 'No reference(maximum) pair is printed: reference is the nominal CT secondary current and max the upper end of the measured current range.'
+    sources:
+    - { document: manual, reference: 'PDF page 238, Current inputs table, CT secondary and Measured current with over range and crest factor' }
+    - { document: manual, reference: 'PDF page 44, Basic setup parameters table, CT Secondary (A): 1, 5' }
+  modbusAvailability:
+    value: standard
+    sources:
+    - { document: manual, reference: 'PDF page 242, RS-485 communications table, Protocol' }
+    - { document: manual, reference: 'PDF page 243, Ethernet communications table, Protocol' }
+  accuracyClass:
+    value: ["0.2S", "0.5S"]
+    condition: Class 0.2S with 5 A nominal CT secondary, 0.5S with 1 A.
+    note: 'The Measurement accuracy table on PDF page 237 gives class 0.2S for active energy at 5 A, and also for 1 A above 0.15 A; the class by CT secondary on PDF page 238 is recorded.'
+    sources:
+    - { document: manual, reference: 'PDF page 238, Current inputs table, CT secondary' }
+    - { document: manual, reference: 'PDF page 18, Compliance to international standards: IEC 62053-22 Class 0.5S / Class 0.2S' }
+  mounting:
+    value: [panel]
+    sources:
+    - { document: manual, reference: 'PDF page 19, Meter models table, PM5560 row: front panel mount' }
+  dimensions:
+    value: { width: 96, height: 96, depth: 90 }
+    note: 'Width and height are the front. Depth is the overall depth; 77 mm of it lie behind the front frame. The width over the mounting clips is 112 mm and the height over the top terminals 101.2 mm.'
+    sources:
+    - { document: other, reference: 'PDF page 2, section 3 Dimensions drawings' }
+  operatingTemperature:
+    value:
+    - { min: -25, max: 70 }
+    note: 'This is the range of the meter. The same table gives −20 to 70 °C for the display, which works down to −25 °C with reduced performance.'
+    sources:
+    - { document: manual, reference: 'PDF page 240, Environmental characteristics table, Operating temperature' }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: manual, reference: 'PDF page 18, Measurements and logging: 4-quadrant energy metering' }
+    - { document: manual, reference: 'PDF page 106, Assembly input 100 table, Active Energy Delivered (Into Load) and Received (Out of Load)' }
+  pulseOutputs:
+    unknown: 'The listed documents name no dedicated pulse output; the two digital outputs can send energy pulses and are counted in digitalOutputs'
+  digitalInputs:
+    value: 4
+    sources:
+    - { document: manual, reference: 'PDF page 20, Features differentiation matrix, PM5560 column, Digital inputs' }
+  digitalOutputs:
+    value: 2
+    note: 'The outputs are configurable for external control, alarms, demand synchronization or energy pulsing.'
+    sources:
+    - { document: manual, reference: 'PDF page 20, Features differentiation matrix, PM5560 column, Digital outputs' }
+    - { document: manual, reference: 'PDF page 31, Digital outputs' }
+  monitoring:
+    value: [demand, harmonics]
+    note: 'Sag and swell detection is listed for other models of the series only (PDF page 20).'
+    sources:
+    - { document: manual, reference: 'PDF page 18, Measurements and logging: demand and harmonic distortion metering' }
 communication:
   protocols:
   - modbus-rtu
@@ -27,18 +102,21 @@ communication:
 documents:
 - type: protocol
   title: PowerLogic PM5500/PM5600/PM5700 series Modbus register list, PM556x public edition of 10 August 2023
+  edition: '1.4'
   url: https://se.my.site.com/ckmContent/sfc/servlet.shepherd/document/download/069Kj00000TH2DFIA1
   reference: 'Sheet Register List: the rows marked Y in the PM5560 column (register, units, size, data type, access, range); the points come from the 1 s metering, energy, demand, power quality, multi-tariff and digital input and output rows. Sheet Data Types: type definitions, N/A values and the four-quadrant power factor coding. Sheet Revision: firmware 4.1.8 for the PM5560 (revision 1.4)'
   sha256: 312c48592d204d41a259743c6d94acb94dcc8d1ab2cb2f77522f7c8dccb2423b
   retrievedAt: '2026-11-14'
 - type: manual
   title: PowerLogic PM5500/PM5600/PM5700 series user guide HRB1684301-18
+  edition: 'HRB1684301-18, 12/2025'
   url: https://download.se.com/files?p_enDocType=User+guide&p_File_Name=HRB1684301-18.pdf&p_Doc_Ref=HRB1684301
   reference: Features and compliance, PDF pages 18-20; Device specifications, PDF page 237 (accuracy, voltage inputs, control power)
   sha256: 5fc9be72ef9787001b38ea9fd41b6b52c77f0498acc66a4212f39eac05ce3e79
   retrievedAt: '2026-11-14'
 - type: other
   title: PowerLogic PM5560 / PM5580 / PM5650 instruction sheet GDE41422-05
+  edition: 'GDE41422-05, 08/2023'
   url: https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=GDE41422-05.pdf&p_Doc_Ref=GDE41422
   reference: 'Section 3 Dimensions, PDF page 2: 96 x 96 mm front, 91.5 mm and 77 mm body dimensions, 112 mm depth'
   sha256: 1ed0810445f297b3d79a747cd26170d8f1c190f3cdc8934e3ece4fcff0ef5888

@@ -1,49 +1,87 @@
 # Product categories. Each key is a category ID that product records use in
-# `category`. Add a category here before the first product that needs it, and
-# reuse an existing one when it fits.
+# `category`. There is one set of categories, and reuse comes first; README.md
+# has the rule for adding one. This format is experimental.
 #
 # name: English display name, sentence case.
 # translations.<locale>.name: established name in that locale. Consumers fall
 #   back to the English name when a locale is missing.
+# boundary: which devices belong to the category.
+# readings: its common readings, each a key of readings.yaml.
 
 analog-input-module:
   name: Analog input module
   translations:
     zh-CN:
       name: 模拟量输入模块
+  boundary: Only analog inputs.
+  readings:
+    - analog-input/channel-<n>
 
 analog-output-module:
   name: Analog output module
   translations:
     zh-CN:
       name: 模拟量输出模块
+  boundary: Only analog outputs.
+  readings:
+    - analog-output/channel-<n>
 
 digital-io-module:
   name: Digital I/O module
   translations:
     zh-CN:
       name: 数字量 I/O 模块
+  boundary: Digital inputs, digital outputs or both.
+  readings:
+    - digital-input/channel-<n>
+    - digital-output/channel-<n>
 
-energy-meter:
-  name: Energy meter
+single-phase-meter:
+  name: Single-phase electricity meter
   translations:
     zh-CN:
-      name: 电能表
+      name: 单相电表
+  boundary: Measures one phase. For the time being also two-phase three-wire and split-phase meters.
+  readings:
+    - voltage/l1-n
+    - current/l1
+    - frequency
+    - active-power/total
+    - power-factor/total
+    - active-energy/import/total
+    - active-energy/export/total
+    - reactive-energy/import/total
+    - reactive-energy/export/total
 
-network-analyzer:
-  name: Network analyzer
+three-phase-meter:
+  name: Three-phase electricity meter
   translations:
     zh-CN:
-      name: 电力网络分析仪
-
-power-meter:
-  name: Power meter
-  translations:
-    zh-CN:
-      name: 电力仪表
+      name: 三相电表
+  boundary: Supports three-phase wiring, also when it can be set to single-phase.
+  readings:
+    - voltage/l1-n
+    - voltage/l2-n
+    - voltage/l3-n
+    - current/l1
+    - current/l2
+    - current/l3
+    - frequency
+    - active-power/total
+    - power-factor/total
+    - active-energy/import/total
+    - active-energy/export/total
+    - reactive-energy/import/total
+    - reactive-energy/export/total
 
 universal-io-module:
   name: Universal I/O module
   translations:
     zh-CN:
       name: 通用 I/O 模块
+  boundary: Analog and digital channels in one module, or channels that can be set to either.
+  readings:
+    - analog-input/channel-<n>
+    - analog-output/channel-<n>
+    - digital-input/channel-<n>
+    - digital-output/channel-<n>

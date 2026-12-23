@@ -1,12 +1,12 @@
 // The validator is the gate for safety and traceability, so each rule is shown
 // to reject the bad data it exists for, not only to accept good data.
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { listFiles, validateCatalog } from '../scripts/catalog-rules.mjs';
 
 const repository = new URL('../', import.meta.url);
@@ -57,7 +57,7 @@ function image(overrides = {}) {
 function catalog(product = baseProduct(), extra = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'catalog-'));
   directories.push(directory);
-  for (const name of ['schema', 'categories.yaml', 'manufacturers.yaml', 'simulation-presets.yaml']) {
+  for (const name of ['schema', 'categories.yaml', 'readings.yaml', 'manufacturers.yaml', 'simulation-presets.yaml']) {
     cpSync(new URL(name, repository), join(directory, name), { recursive: true });
   }
   const write = (path, content) => {
@@ -207,17 +207,43 @@ describe('rejects active illustrations', () => {
   }
 });
 
+/** A list of the real catalog with one change. */
+function changed(name, change) {
+  const value = parse(readFileSync(new URL(name, repository), 'utf8'));
+  change(value);
+  return { [name]: stringify(value) };
+}
+
+describe('rejects categories without common readings', () => {
+  for (const field of ['boundary', 'readings']) {
+    it(`a category without ${field}`, () => {
+      const extra = changed('categories.yaml', categories => delete categories['digital-io-module'][field]);
+      assert.match(problems(baseProduct(), extra), new RegExp(`categories\\.yaml:\\d+: /digital-io-module must have required property '${field}'`));
+    });
+  }
+
+  it('a list entry that is not in the dictionary', () => {
+    const extra = changed('categories.yaml', categories => categories['digital-io-module'].readings.push('door-state'));
+    assert.match(problems(baseProduct(), extra), /categories\.yaml: digital-io-module\.readings: door-state is not in readings\.yaml/);
+  });
+
+  it('a variantOf that names no reading', () => {
+    const extra = changed('readings.yaml', readings => (readings['voltage/l1-l2'].variantOf = 'voltage/l9-n'));
+    assert.match(problems(baseProduct(), extra), /readings\.yaml: voltage\/l1-l2\.variantOf: voltage\/l9-n is not a reading/);
+  });
+});
+
 describe('rejects simulation presets that can never apply', () => {
   const tail = 'default:\n  - { type: boolean, value: true }\n';
   it('a duplicate rule or a specific rule after a general one', () => {
-    const duplicate = 'network-analyzer:\n  - { unit: VAh, value: 1 }\n  - { unit: VAh, value: 2 }\n' + tail;
-    assert.match(problems(baseProduct(), { 'simulation-presets.yaml': duplicate }), /network-analyzer: rule 2 is never used, rule 1 matches first/);
-    const shadowed = 'network-analyzer:\n  - { unit: V, value: 1 }\n  - { unit: V, name: l1_l2, value: 2 }\n' + tail;
+    const duplicate = 'three-phase-meter:\n  - { unit: VAh, value: 1 }\n  - { unit: VAh, value: 2 }\n' + tail;
+    assert.match(problems(baseProduct(), { 'simulation-presets.yaml': duplicate }), /three-phase-meter: rule 2 is never used, rule 1 matches first/);
+    const shadowed = 'three-phase-meter:\n  - { unit: V, value: 1 }\n  - { unit: V, name: l1_l2, value: 2 }\n' + tail;
     assert.match(problems(baseProduct(), { 'simulation-presets.yaml': shadowed }), /rule 2 is never used/);
   });
 
   it('accepts a specific rule before a general one', () => {
-    const ordered = 'network-analyzer:\n  - { unit: V, name: l1_l2, value: 2 }\n  - { unit: V, value: 1 }\n' + tail;
+    const ordered = 'three-phase-meter:\n  - { unit: V, name: l1_l2, value: 2 }\n  - { unit: V, value: 1 }\n' + tail;
     assert.deepEqual(catalog(baseProduct(), { 'simulation-presets.yaml': ordered }).run().errors, []);
   });
 });

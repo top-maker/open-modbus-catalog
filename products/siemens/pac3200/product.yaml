@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: PAC3200
-category: power-meter
+category: three-phase-meter
 description: Panel-mount 96 × 96 mm power monitoring device, class 0.5S, Ethernet Modbus TCP, optional RS485.
 translations:
   zh-CN:

@@ -29,9 +29,11 @@ const allowedRootFiles = [
   'orca.yaml',
   'package-lock.json',
   'package.json',
+  'readings.yaml',
   'schema/categories.schema.json',
   'schema/manufacturers.schema.json',
   'schema/product.schema.json',
+  'schema/readings.schema.json',
   'schema/simulation-presets.schema.json',
   'scripts/catalog-rules.mjs',
   'scripts/check-commit-messages.mjs',
@@ -108,6 +110,19 @@ export function validateCatalog(root, files = listFiles(root)) {
         const first = rules.slice(0, index).findIndex(earlier => covers(earlier, rule));
         if (first >= 0) fail('simulation-presets.yaml', `${list}: rule ${index + 1} is never used, rule ${first + 1} matches first`);
       });
+    }
+  }
+  // A category lists readings of the dictionary, and a variant names one.
+  function checkReadings(categories, readings) {
+    for (const [key, { variantOf }] of Object.entries(readings)) {
+      if (variantOf !== undefined && !Object.hasOwn(readings, variantOf)) {
+        fail('readings.yaml', `${key}.variantOf: ${variantOf} is not a reading`);
+      }
+    }
+    for (const [category, { readings: list }] of Object.entries(categories)) {
+      for (const key of list) {
+        if (!Object.hasOwn(readings, key)) fail('categories.yaml', `${category}.readings: ${key} is not in readings.yaml`);
+      }
     }
   }
   let count = 0;
@@ -295,6 +310,8 @@ export function validateCatalog(root, files = listFiles(root)) {
   guard('catalog', () => {
     lists.categories = readYaml('categories.yaml', validator('categories'));
     lists.manufacturers = readYaml('manufacturers.yaml', validator('manufacturers'));
+    const readings = readYaml('readings.yaml', validator('readings'));
+    if (readings && lists.categories) checkReadings(lists.categories, readings);
     const presets = readYaml('simulation-presets.yaml', validator('simulation-presets'));
     if (presets) checkPresets(presets);
     if (presets && lists.categories) {

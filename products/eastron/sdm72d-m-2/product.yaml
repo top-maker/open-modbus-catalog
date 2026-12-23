@@ -3,7 +3,7 @@
 modelNumber: SDM72D-M-2
 aliases:
 - SDM72DM-V2
-category: energy-meter
+category: three-phase-meter
 description: Three-phase or single-phase 100 A direct-connected DIN-rail energy meter with RS-485 Modbus RTU.
 translations:
   zh-CN:

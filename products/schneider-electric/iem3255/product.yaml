@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: iEM3255
-category: energy-meter
+category: three-phase-meter
 description: 3-phase CT-connected energy meter, MID/MIR, multi-tariff, pulse and digital I/O, RS-485 Modbus RTU.
 translations:
   zh-CN:

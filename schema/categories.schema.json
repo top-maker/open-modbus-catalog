@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Open Modbus Catalog product categories",
-  "description": "Maps each category ID to its display names.",
+  "description": "Maps each category ID to its display names, boundary and common readings. Experimental.",
   "type": "object",
   "minProperties": 1,
   "propertyNames": {
@@ -11,11 +11,24 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-      "name"
+      "name",
+      "boundary",
+      "readings"
     ],
     "properties": {
       "name": {
         "$ref": "#/$defs/label"
+      },
+      "boundary": {
+        "$ref": "#/$defs/label"
+      },
+      "readings": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/label"
+        }
       },
       "translations": {
         "type": "object",

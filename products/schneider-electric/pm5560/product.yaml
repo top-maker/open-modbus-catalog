@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: PM5560
-category: power-meter
+category: three-phase-meter
 description: Panel-mount 96 × 96 mm power meter, class 0.2S, harmonics to the 63rd, Modbus RTU and Modbus TCP.
 translations:
   zh-CN:

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: C2000
-category: energy-meter
+category: single-phase-meter
 description: Single-phase direct-connected smart meter, class 1.0 or 0.5, 110–240 V, RS485, optional Modbus.
 translations:
   zh-CN:

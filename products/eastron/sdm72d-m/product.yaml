@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: SDM72D-M
-category: energy-meter
+category: three-phase-meter
 description: Three-phase 100 A direct-connected DIN-rail energy meter with RS-485 Modbus RTU and pulse output.
 translations:
   zh-CN:

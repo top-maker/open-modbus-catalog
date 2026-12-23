@@ -1,0 +1,272 @@
+# Dictionary of common readings: each is defined here once, and the lists in
+# categories.yaml name them. `<n>` in a key stands for a channel or tariff
+# number. This format is experimental.
+#
+# name, translations.zh-CN.name: display names.
+# meaning: what the value is.
+# units: the units a point of this reading may have; empty for a plain number
+#   or state.
+# variantOf: the listed reading whose place this one takes, used only when a
+#   model has no point for the listed reading.
+
+voltage/l1-n:
+  name: Voltage L1 to neutral
+  translations:
+    zh-CN:
+      name: L1 相电压
+  meaning: Voltage between phase L1 and neutral
+  units: [V, kV]
+
+voltage/l2-n:
+  name: Voltage L2 to neutral
+  translations:
+    zh-CN:
+      name: L2 相电压
+  meaning: Voltage between phase L2 and neutral
+  units: [V, kV]
+
+voltage/l3-n:
+  name: Voltage L3 to neutral
+  translations:
+    zh-CN:
+      name: L3 相电压
+  meaning: Voltage between phase L3 and neutral
+  units: [V, kV]
+
+voltage/l1-l2:
+  name: Voltage L1 to L2
+  translations:
+    zh-CN:
+      name: L1-L2 线电压
+  meaning: Voltage between phase L1 and phase L2
+  units: [V, kV]
+  variantOf: voltage/l1-n
+
+voltage/l2-l3:
+  name: Voltage L2 to L3
+  translations:
+    zh-CN:
+      name: L2-L3 线电压
+  meaning: Voltage between phase L2 and phase L3
+  units: [V, kV]
+  variantOf: voltage/l2-n
+
+voltage/l3-l1:
+  name: Voltage L3 to L1
+  translations:
+    zh-CN:
+      name: L3-L1 线电压
+  meaning: Voltage between phase L3 and phase L1
+  units: [V, kV]
+  variantOf: voltage/l3-n
+
+voltage/l1-unstated:
+  name: Voltage L1, reference not stated
+  translations:
+    zh-CN:
+      name: L1 电压（基准未注明）
+  meaning: Voltage named after phase L1, when no document says what it is measured against
+  units: [V, kV]
+  variantOf: voltage/l1-n
+
+voltage/l2-unstated:
+  name: Voltage L2, reference not stated
+  translations:
+    zh-CN:
+      name: L2 电压（基准未注明）
+  meaning: Voltage named after phase L2, when no document says what it is measured against
+  units: [V, kV]
+  variantOf: voltage/l2-n
+
+voltage/l3-unstated:
+  name: Voltage L3, reference not stated
+  translations:
+    zh-CN:
+      name: L3 电压（基准未注明）
+  meaning: Voltage named after phase L3, when no document says what it is measured against
+  units: [V, kV]
+  variantOf: voltage/l3-n
+
+current/l1:
+  name: Current L1
+  translations:
+    zh-CN:
+      name: L1 相电流
+  meaning: Current of phase L1
+  units: [A, kA]
+
+current/l2:
+  name: Current L2
+  translations:
+    zh-CN:
+      name: L2 相电流
+  meaning: Current of phase L2
+  units: [A, kA]
+
+current/l3:
+  name: Current L3
+  translations:
+    zh-CN:
+      name: L3 相电流
+  meaning: Current of phase L3
+  units: [A, kA]
+
+frequency:
+  name: Frequency
+  translations:
+    zh-CN:
+      name: 频率
+  meaning: Frequency of the supply
+  units: [Hz]
+
+active-power/total:
+  name: Total active power
+  translations:
+    zh-CN:
+      name: 总有功功率
+  meaning: Active power of all phases, with sign if the device gives one
+  units: [W, kW, MW]
+
+power-factor/total:
+  name: Total power factor
+  translations:
+    zh-CN:
+      name: 总功率因数
+  meaning: Power factor of all phases as a number from −1 to 1
+  units: []
+
+active-energy/import/total:
+  name: Total active energy import
+  translations:
+    zh-CN:
+      name: 正向有功总电能
+  meaning: Active energy on the main counter, from the supply to the load
+  units: [Wh, kWh, MWh]
+
+active-energy/export/total:
+  name: Total active energy export
+  translations:
+    zh-CN:
+      name: 反向有功总电能
+  meaning: Active energy on the main counter, from the load to the supply
+  units: [Wh, kWh, MWh]
+
+active-energy/import/tariff-<n>:
+  name: Active energy import, tariff <n>
+  translations:
+    zh-CN:
+      name: 费率 <n> 正向有功电能
+  meaning: Active energy of tariff <n>, from the supply to the load
+  units: [Wh, kWh, MWh]
+  variantOf: active-energy/import/total
+
+active-energy/export/tariff-<n>:
+  name: Active energy export, tariff <n>
+  translations:
+    zh-CN:
+      name: 费率 <n> 反向有功电能
+  meaning: Active energy of tariff <n>, from the load to the supply
+  units: [Wh, kWh, MWh]
+  variantOf: active-energy/export/total
+
+active-energy/sum/total:
+  name: Total active energy, import plus export
+  translations:
+    zh-CN:
+      name: 有功总电能（正向与反向之和）
+  meaning: Active energy, import and export added
+  units: [Wh, kWh, MWh]
+  variantOf: active-energy/import/total
+
+active-energy/unstated/total:
+  name: Total active energy, direction not stated
+  translations:
+    zh-CN:
+      name: 有功总电能（方向未注明）
+  meaning: Active energy whose direction no document states
+  units: [Wh, kWh, MWh]
+  variantOf: active-energy/import/total
+
+reactive-energy/import/total:
+  name: Total reactive energy import
+  translations:
+    zh-CN:
+      name: 正向无功总电能
+  meaning: Reactive energy on the main counter, from the supply to the load
+  units: [varh, kvarh, Mvarh]
+
+reactive-energy/export/total:
+  name: Total reactive energy export
+  translations:
+    zh-CN:
+      name: 反向无功总电能
+  meaning: Reactive energy on the main counter, from the load to the supply
+  units: [varh, kvarh, Mvarh]
+
+reactive-energy/import/tariff-<n>:
+  name: Reactive energy import, tariff <n>
+  translations:
+    zh-CN:
+      name: 费率 <n> 正向无功电能
+  meaning: Reactive energy of tariff <n>, from the supply to the load
+  units: [varh, kvarh, Mvarh]
+  variantOf: reactive-energy/import/total
+
+reactive-energy/export/tariff-<n>:
+  name: Reactive energy export, tariff <n>
+  translations:
+    zh-CN:
+      name: 费率 <n> 反向无功电能
+  meaning: Reactive energy of tariff <n>, from the load to the supply
+  units: [varh, kvarh, Mvarh]
+  variantOf: reactive-energy/export/total
+
+reactive-energy/sum/total:
+  name: Total reactive energy, import plus export
+  translations:
+    zh-CN:
+      name: 无功总电能（正向与反向之和）
+  meaning: Reactive energy, import and export added
+  units: [varh, kvarh, Mvarh]
+  variantOf: reactive-energy/import/total
+
+reactive-energy/unstated/total:
+  name: Total reactive energy, direction not stated
+  translations:
+    zh-CN:
+      name: 无功总电能（方向未注明）
+  meaning: Reactive energy whose direction no document states
+  units: [varh, kvarh, Mvarh]
+  variantOf: reactive-energy/import/total
+
+analog-input/channel-<n>:
+  name: Analog input <n>
+  translations:
+    zh-CN:
+      name: 模拟量输入 <n>
+  meaning: Measured value of analog input <n>
+  units: [mV, V, mA, °C, Ω, "%", count]
+
+analog-output/channel-<n>:
+  name: Analog output <n>
+  translations:
+    zh-CN:
+      name: 模拟量输出 <n>
+  meaning: Value set on analog output <n>, as read back
+  units: [V, mA, "%", count]
+
+digital-input/channel-<n>:
+  name: Digital input <n>
+  translations:
+    zh-CN:
+      name: 数字量输入 <n>
+  meaning: State of digital input <n>
+  units: []
+
+digital-output/channel-<n>:
+  name: Digital output <n>
+  translations:
+    zh-CN:
+      name: 数字量输出 <n>
+  meaning: State of digital output <n>, as read back
+  units: []

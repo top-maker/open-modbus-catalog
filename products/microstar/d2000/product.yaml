@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: D2000
-category: energy-meter
+category: single-phase-meter
 description: Two-phase direct-connected smart meter, class 1.0 or 0.5, 120/208 or 120/240 V, optional Modbus.
 translations:
   zh-CN:

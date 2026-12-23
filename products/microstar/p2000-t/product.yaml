@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: P2000-T
-category: energy-meter
+category: three-phase-meter
 description: Transformer-operated three-phase smart meter, class 0.2S/0.5S/1.0, 57.7/100–240/415 V, Modbus.
 translations:
   zh-CN:

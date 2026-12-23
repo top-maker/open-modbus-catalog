@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: PAC2200
-category: power-meter
+category: three-phase-meter
 description: DIN-rail power monitoring device for 5 A CT or 65 A direct connection, class 0.5, Modbus RTU or TCP.
 translations:
   zh-CN:

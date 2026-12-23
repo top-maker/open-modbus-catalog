@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: SDM630-Modbus V2
-category: energy-meter
+category: three-phase-meter
 description: Three-phase 100 A DIN-rail energy meter, class 1, MID, 2 pulse outputs, RS-485 Modbus RTU.
 translations:
   zh-CN:

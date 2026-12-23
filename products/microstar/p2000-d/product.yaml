@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schema/product.schema.json
 
 modelNumber: P2000-D
-category: energy-meter
+category: three-phase-meter
 description: Three-phase direct-connected smart meter, class 1.0 or 0.5, 90/155–240/415 V, RS485, Modbus option.
 translations:
   zh-CN:

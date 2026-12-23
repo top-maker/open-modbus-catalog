@@ -36,7 +36,7 @@ completion and checks in editors.
 | --- | --- | --- |
 | `modelNumber` | yes | The manufacturer's model number, such as `ADAM-4017+`. A different exact model number is a separate product |
 | `aliases` | no | Other spellings of the model number for search |
-| `category` | yes | A category ID from `categories.yaml`; add a category there when none fits |
+| `category` | yes | A category ID from `categories.yaml`, see [Categories and common readings](#categories-and-common-readings) |
 | `description` | yes | One line in English |
 | `translations` | no | Per locale: `description`, and image `alt` under `images` |
 | `specs` | no | Label and value pairs cited from the listed documents |
@@ -75,6 +75,44 @@ rights, gets an illustration instead: a passive SVG drawn from documented
 geometry, whose `source` is a listed document. Logos are never published.
 If a manufacturer asks for a photograph to be removed, it is removed.
 Consumers fall back to the default language when a translation is missing.
+
+## Categories and common readings
+
+[`categories.yaml`](categories.yaml) holds the one set of product categories.
+Each has a `boundary`, which says what devices belong to it, and a list of
+`readings`. A meter with selectable wiring belongs to the largest number of
+phases it supports. Both this file and [`readings.yaml`](readings.yaml) are
+experimental: their format may change.
+
+The *common readings* of a category are a fixed list, defined before products
+are added: the readings that nearly all devices of this kind offer or need. The
+list serves four purposes:
+
+- a template for a new Thing Model;
+- the points to read when a device is verified;
+- the values a simulated device should offer;
+- the comparison of products of one category.
+
+A user may ignore the list and define points freely.
+
+`readings.yaml` is the dictionary. It defines each reading once, with its
+English and Chinese name, meaning and units. `<n>` stands for a channel or
+tariff number. `variantOf` names the listed reading whose place a variant
+takes: a variant is used only when the model has no point for the listed
+reading, and then counts as that reading. A comparison still shows which
+variant it is.
+
+**Adding a category.** Reuse a category when it fits. A category is separate
+only when its usual combination of readings differs; a different number of
+channels, range or brand, or a single missing reading, is no reason. Before a
+category is added, the official manuals of at least three manufacturers are
+read, and its list is made from what they have in common. When the catalog has
+50 products, all categories are reviewed once. Until then a category ID may
+change.
+
+**What stays fixed.** From the stable release of modpoll-wot (1.0.0) on,
+product IDs and the names of common readings keep their meaning and are never
+removed. New ones may be added, and old ones marked as deprecated.
 
 ## Thing Models and simulation
 

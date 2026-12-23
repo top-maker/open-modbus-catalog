@@ -3,7 +3,7 @@
 modelNumber: SDM120-M
 aliases:
 - SDM120-Modbus
-category: energy-meter
+category: single-phase-meter
 description: Single-phase 45 A direct-connected DIN-rail energy meter with pulse outputs and RS-485 Modbus RTU.
 translations:
   zh-CN:

@@ -21,6 +21,9 @@ For each Thing Model, the default model.tm.json and any model.<name>.tm.json:
   or model.<name>.data.json, or from simulation-presets.yaml for the product's category, and every value fits
   its point's type, range and multiplier.
 
+Entries of a package's verification.yaml that no longer fit its Thing Models
+are mentioned without failing; catalog validation checks the records' form.
+
 W3C WoT validation with Eclipse Thingweb Playground is scripts/check-wot.mjs.
 Nothing here runs Modsim or Modpoll: the checks show that a Thing Model is
 well formed and consistent, not that its mappings match the hardware.
@@ -37,7 +40,8 @@ import sys
 
 import yaml
 
-from modpoll_wot import DataError, load_simulation_data, loads_model, scaled_raw, validate_standard
+from modpoll_wot import (DataError, identity_result, load_simulation_data, loads_model, point_fingerprints,
+                         scaled_raw, validate_standard)
 
 from simulation import FLOATS, INTEGER_RANGES, load_presets, preset_data, read_form
 
@@ -215,17 +219,39 @@ def check(model_file, presets):
     return origin
 
 
+def lapsed_entries(records, thing_models):
+    """What the Thing Models of one product no longer support in its verification records.
+
+    A result belongs to the point's fingerprint, whatever the point's name and file.
+    """
+    points = {}
+    for thing_model in thing_models:
+        for name, fingerprint in point_fingerprints(thing_model).items():
+            points.setdefault(fingerprint, []).append(thing_model["properties"][name])
+    for record in records:
+        for entry in record["points"]:
+            label = f"{record['date']} {entry['name']}"
+            matches = points.get(entry["fingerprint"], [])
+            if not matches:
+                yield f"{label} has lapsed: no Thing Model has a point with its fingerprint"
+            elif "const" in entry and not any(
+                    "const" in prop and identity_result(prop["const"], entry["const"]) == "match" for prop in matches):
+                yield f"{label} has lapsed: the constant changed"
+            elif entry.get("confirmed") and not any(prop.get("unit") == entry.get("unit") for prop in matches):
+                yield f"{label}: the confirmed value has lapsed, the unit changed; the point counts as read"
+
+
 # Files whose change can alter the result of any package.
 SHARED_INPUTS = ("scripts/", "simulation-presets.yaml", "categories.yaml", ".github/workflows/")
 
 
 def packages_to_check(changed_since):
-    """Every package with a Thing Model, or only the changed ones since a Git ref.
+    """Every package with a Thing Model or verification records, or only the changed ones since a Git ref.
 
     A change to a shared input (the checks, presets or workflow) selects all.
     """
     packages = [record.parent for record in sorted(ROOT.glob("products/*/*/product.yaml"))
-                if thing_models(record.parent)]
+                if thing_models(record.parent) or (record.parent / "verification.yaml").exists()]
     if not changed_since:
         return packages
     changed = subprocess.run(
@@ -246,17 +272,25 @@ def main():
     presets = load_presets()
     packages = packages_to_check(args.changed_since)
     if not packages:
-        print("No Thing Model changed.")
+        print("No Thing Model or verification record changed.")
         return 0
     failed = False
     for package in packages:
+        passed = []
         for model_file in thing_models(package):
             label = model_file.relative_to(ROOT / "products").as_posix()
             try:
                 print(f"✓ {label}: profile, consistency, {check(model_file, presets)}")
+                passed.append(json.loads(model_file.read_text(encoding="utf-8")))
             except ValueError as error:  # CheckError, and modpoll-wot's DataError and AcquisitionError
                 failed = True
                 print(f"✗ {label}: {error}", file=sys.stderr)
+        records = package / "verification.yaml"
+        # With a failed Thing Model, a missing fingerprint would not mean a lapsed entry.
+        if records.exists() and len(passed) == len(thing_models(package)):
+            label = records.relative_to(ROOT / "products").as_posix()
+            for mention in lapsed_entries(yaml.safe_load(records.read_text(encoding="utf-8")), passed):
+                print(f"! {label}: {mention}")
     return 1 if failed else 0
 
 

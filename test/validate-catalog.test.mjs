@@ -509,6 +509,62 @@ describe('further Thing Models', () => {
   });
 });
 
+const recordPath = `${product}/verification.yaml`;
+const fingerprint = `pf1:${'a'.repeat(64)}`;
+const record = (changes = {}) => ({
+  date: '2026-01-31',
+  firmware: '1.02',
+  evidence: 'https://example.com/hardware-report',
+  points: [
+    { name: 'V_L1_N', fingerprint, confirmed: true, unit: 'V' },
+    { name: 'METER_CODE', fingerprint, const: 137 },
+  ],
+  ...changes,
+});
+const recordProblems = records => problems(baseProduct(), { [recordPath]: stringify(records) });
+
+describe('verification records', () => {
+  it('accepts complete records, also without firmware and with a confirmed value without unit', () => {
+    const second = record({ points: [{ name: 'PF', fingerprint, confirmed: true }] });
+    delete second.firmware;
+    assert.equal(recordProblems([record(), second]), '');
+  });
+
+  it('accepts 32 points and refuses 33 or none', () => {
+    const points = count => Array.from({ length: count }, (_, index) => ({ name: `P${index}`, fingerprint }));
+    assert.equal(recordProblems([record({ points: points(32) })]), '');
+    assert.match(recordProblems([record({ points: points(33) })]), /verification\.yaml:\d+: \/0\/points must NOT have more than 32 items/);
+    assert.match(recordProblems([record({ points: [] })]), /\/0\/points must NOT have fewer than 1 items/);
+  });
+
+  for (const field of ['date', 'evidence', 'points']) {
+    it(`refuses a record without ${field}`, () => {
+      const without = record();
+      delete without[field];
+      assert.match(recordProblems([without]), new RegExp(`verification\\.yaml:\\d+: /0 must have required property '${field}'`));
+    });
+  }
+
+  const point = changes => [record({ points: [{ name: 'A', fingerprint, ...changes }] })];
+  const cases = {
+    'a malformed fingerprint': [point({ fingerprint: 'pf1:abc' }), /\/0\/points\/0\/fingerprint must match pattern/],
+    'a model fingerprint': [point({ fingerprint: `mf1:${'a'.repeat(64)}` }), /\/0\/points\/0\/fingerprint must match pattern/],
+    'a point without a name': [point({ name: undefined }), /must have required property 'name'/],
+    'confirmed: false': [point({ confirmed: false }), /\/0\/points\/0\/confirmed must be equal to constant/],
+    'a unit without a confirmed value': [point({ unit: 'V' }), /\/0\/points\/0 must have property confirmed when property unit is present/],
+    'a measured value': [point({ value: 230 }), /must NOT have additional properties \(value\)/],
+    'a serial number': [[record({ serialNumber: '1' })], /must NOT have additional properties \(serialNumber\)/],
+    'a malformed date': [[record({ date: '31.01.2026' })], /\/0\/date must match pattern/],
+    'evidence that is not a public HTTPS link': [[record({ evidence: 'https://user:pass@example.com/report' })], /expected a valid HTTPS URL without credentials/],
+    'text with outer spaces': [[record({ firmware: ' 1.02' })], /verification\.yaml: \/0\/firmware must be trimmed NFC/],
+    'no record': [[], /must NOT have fewer than 1 items/],
+    'one record outside a list': [record(), /must be array/],
+  };
+  for (const [name, [records, expected]] of Object.entries(cases)) {
+    it(`refuses ${name}`, () => assert.match(recordProblems(records), expected));
+  }
+});
+
 describe('rejects simulation presets that can never apply', () => {
   const tail = 'default:\n  - { type: boolean, value: true }\n';
   it('a duplicate rule or a specific rule after a general one', () => {

@@ -35,6 +35,7 @@ const allowedRootFiles = [
   'schema/product.schema.json',
   'schema/readings.schema.json',
   'schema/simulation-presets.schema.json',
+  'schema/verification.schema.json',
   'scripts/catalog-rules.mjs',
   'scripts/check-commit-messages.mjs',
   'scripts/check-thing-models.py',
@@ -366,6 +367,17 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
     if (unknown.length) fail(dataPath, `unknown properties ${unknown.join(', ')}`);
   }
 
+  // The form of verification records; the static checks mention lapsed entries.
+  function checkRecords(directory, validate) {
+    const path = `${directory}verification.yaml`;
+    if (!files.has(path)) return;
+    allowedFiles.add(path);
+    const records = readYaml(path, validate);
+    if (!records) return;
+    checkText(records, path);
+    for (const { evidence } of records) checkUrl(evidence, path);
+  }
+
   function checkProduct(path, directory, manufacturer, product, lists, seen) {
     const { categories, manufacturers } = lists;
     if (!Object.hasOwn(manufacturers, manufacturer)) fail(path, `manufacturer ${manufacturer} is not listed in manufacturers.yaml`);
@@ -417,6 +429,7 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
       guard(asset, () => checkIllustration(asset));
     }
     checkModels(directory, product.category, lists);
+    checkRecords(directory, lists.validateRecords);
     count++;
   }
 
@@ -438,6 +451,7 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
   });
   if (lists.categories && lists.manufacturers) {
     const validateProduct = validator('product');
+    lists.validateRecords = validator('verification');
     const seen = new Map();
     for (const path of [...files].sort()) {
       const match = path.match(productPath);

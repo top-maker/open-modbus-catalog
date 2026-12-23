@@ -24,6 +24,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from modpoll_wot import point_fingerprints
+
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("check_thing_models", SCRIPTS / "check-thing-models.py")
@@ -179,8 +181,8 @@ class Package(unittest.TestCase):
             self.check(model(a=point(0)), data(a=1, b=2))
 
 
-class FurtherModels(unittest.TestCase):
-    """Every Thing Model of a package is checked, with its own data or the presets, and messages name the file."""
+class PackageRun(unittest.TestCase):
+    """Runs the whole script on a temporary catalog with one package."""
 
     presets = {"default": [{"type": "integer", "value": 1}]}
 
@@ -199,6 +201,10 @@ class FurtherModels(unittest.TestCase):
             with redirect_stdout(out), redirect_stderr(err), patch.object(checks, "load_presets", lambda: presets or self.presets), patch.object(sys, "argv", ["check"]):
                 status = checks.main()
             return status, out.getvalue(), err.getvalue()
+
+
+class FurtherModels(PackageRun):
+    """Every Thing Model of a package is checked, with its own data or the presets, and messages name the file."""
 
     def test_each_file_has_its_own_data_or_preset_values(self):
         status, out, _ = self.run_checks({"model.tm.json": model(a=point(0)), "model.data.json": data(a=1),
@@ -229,6 +235,49 @@ class FurtherModels(unittest.TestCase):
                                         capture_output=True, text=True, check=True)
                 self.assertEqual(list(json.loads(result.stdout)["initial"]), [name])
 
+
+class Records(PackageRun):
+    """A lapsed entry of verification.yaml is mentioned and fails nothing."""
+
+    thing_model = model(volts=point(0) | {"unit": "V"}, code=point(1) | {"const": 137})
+    fingerprints = point_fingerprints(thing_model)
+
+    def mentions(self, *points, models=None):
+        record = [{"date": "2026-01-31", "evidence": "https://example.com/report", "points": list(points)}]
+        files = models or {"model.tm.json": self.thing_model}
+        status, out, err = self.run_checks({**files, "verification.yaml": record})
+        self.assertEqual((status, err), (0, ""))
+        return [line for line in out.splitlines() if line.startswith("!")]
+
+    def entry(self, name, **fields):
+        return {"name": name, "fingerprint": self.fingerprints[name], **fields}
+
+    def test_a_record_that_fits_is_not_mentioned(self):
+        self.assertEqual(self.mentions(self.entry("volts", confirmed=True, unit="V"), self.entry("code", const=137)), [])
+
+    def test_a_record_that_fits_both_thing_models_is_not_mentioned(self):
+        files = {"model.tm.json": self.thing_model, "model.full.tm.json": self.thing_model}
+        self.assertEqual(self.mentions(self.entry("volts"), models=files), [])
+
+    def test_a_result_belongs_to_the_fingerprint_in_any_file(self):
+        files = {"model.tm.json": model(other=point(5)), "model.full.tm.json": self.thing_model}
+        self.assertEqual(self.mentions(self.entry("volts") | {"name": "renamed"}, models=files), [])
+
+    def test_a_changed_mapping_is_mentioned(self):
+        entry = {"name": "volts", "fingerprint": "pf1:" + "0" * 64}
+        self.assertEqual(self.mentions(entry), ["! acme/meter/verification.yaml: 2026-01-31 volts has lapsed: "
+                                                "no Thing Model has a point with its fingerprint"])
+
+    def test_a_changed_constant_is_mentioned(self):
+        for constant in (138, "137", True):
+            self.assertEqual(self.mentions(self.entry("code", const=constant)),
+                             ["! acme/meter/verification.yaml: 2026-01-31 code has lapsed: the constant changed"])
+
+    def test_a_changed_unit_leaves_the_point_read_only(self):
+        for unit in ({"unit": "kV"}, {}):
+            self.assertEqual(self.mentions(self.entry("volts", confirmed=True, **unit)),
+                             ["! acme/meter/verification.yaml: 2026-01-31 volts: the confirmed value has lapsed, "
+                              "the unit changed; the point counts as read"])
 
 if __name__ == "__main__":
     unittest.main()

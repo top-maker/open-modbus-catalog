@@ -39,12 +39,13 @@ attributes:
     - { document: datasheet, reference: "PDF page 11, section 12 Specifications, Voltage inputs" }
   ratedCurrent:
     value:
-    - { reference: 1, max: 6 }
+    - { reference: 1, max: 1.2 }
     - { reference: 5, max: 6 }
     choice: configurable
-    note: "No \"reference (max)\" pair is printed for general use: reference is the nominal secondary current and max the upper end of the measuring range. For MID/MIR use the sheet, PDF page 11, prints 1(1.2) A and 5(6) A."
+    note: "The pairs are printed in the MID/MIR part of the specifications; the user guide gives the same limits for the other accuracy standards. The general measuring range is 20 mA to 6 A for both settings, sheet PDF page 11."
     sources:
-    - { document: datasheet, reference: "PDF page 11, section 12 Specifications, Current inputs: 1 A or 5 A nominal, measured current 20 mA to 6 A" }
+    - { document: datasheet, reference: "PDF page 11, section 12 Specifications, MID/MIR, Current range: 1(1.2) A and 5(6) A" }
+    - { document: manual, reference: "PDF page 131, accuracy: Imax=1.2 A with In=1 A, Imax=6 A with In=5 A" }
     - { document: manual, reference: "PDF page 53, set-up table, CT Secondary: 1 or 5" }
   modbusAvailability:
     value: standard
@@ -62,10 +63,11 @@ attributes:
     - { document: datasheet, reference: "PDF page 3, section 5 Installation, DIN rail drawing" }
     - { document: manual, reference: "PDF page 17, Width (18 mm module in DIN rail mounting)" }
   dimensions:
-    value: { width: 90, height: 101.5 }
-    note: "The depth is left out: the dimension drawing prints 69.0, 63.5 and 45 mm without saying which one is the installed depth. 101.5 mm is the height of the version with communications."
+    value: { width: 90, height: 101.5, depth: 69 }
+    note: "The depth is the whole meter, from the back edge to the front; the drawing also gives 63.5 mm from the mounting surface of the rail to the front. 101.5 mm is the height of the version with communications."
     sources:
-    - { document: datasheet, reference: "PDF page 1, section 2 Dimensions: meters with communications" }
+    - { document: datasheet, reference: "PDF page 1, section 2 Dimensions: meters with communications, side view 69.0 mm" }
+    - { document: manual, reference: "PDF page 22, iEM3200 series drawing" }
   operatingTemperature:
     value:
     - { min: -25, max: 70 }
@@ -78,7 +80,11 @@ attributes:
     - { document: manual, reference: "PDF page 16, iEM3200 series table, Four Quadrant Energy measurements" }
     - { document: manual, reference: "PDF page 18, Four quadrant calculation: imported and exported energy" }
   pulseOutputs:
-    unknown: "The meter has one digital output that can send energy pulses, user guide PDF page 53; it is counted under digitalOutputs. The sheet has a \"Pulse output\" entry on PDF page 11, but its terminal table on PDF page 3 ticks \"D Pulse output\" for the iEM3210 only, and the user guide, PDF page 17, row \"Pulse output only\", shows none for the iEM3255"
+    value: 0
+    note: "The meter has one programmable digital output that can send energy pulses, user guide PDF pages 16 and 53; it is counted under digitalOutputs only. The \"Pulse output\" entry in the specifications of the sheet, PDF page 11, covers the whole series and names no model."
+    sources:
+    - { document: datasheet, reference: "PDF page 3, section 4 Overview: item D, Pulse output, is not ticked for the iEM3255" }
+    - { document: manual, reference: "PDF page 17, row Pulse output only: a dash for the iEM3255" }
   digitalInputs:
     value: 1
     sources:

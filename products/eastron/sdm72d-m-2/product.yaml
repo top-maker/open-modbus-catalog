@@ -74,7 +74,11 @@ attributes:
     sources:
     - { document: datasheet, reference: "PDF page 1, feature list: Bi-directional measurement for kW and kWh" }
   pulseOutputs:
-    unknown: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output; the manual, PDF page 3, mentions a pulse output for active energy. Neither gives a clear count"
+    value: 1
+    sources:
+    - { document: datasheet, reference: "PDF page 1, introduction: with a configurable pulse output; Specification table, Pulse output: Pulse Output 1" }
+    - { document: datasheet, reference: "PDF page 2, wiring diagram: one pair of pulse terminals" }
+    - { document: manual, reference: "PDF page 3, pulse output for active kWh, and PDF page 10, terminal diagram: one pair of pulse terminals" }
   digitalInputs:
     unknown: "The datasheet and the manuals read for this record name no digital input"
   digitalOutputs:

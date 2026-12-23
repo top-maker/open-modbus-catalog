@@ -19,6 +19,83 @@ specs:
   value: Optional Ethernet Modbus TCP, RS485 Modbus RTU (4800–115200 baud) or M-BUS
 - label: Dimensions
   value: 108 × 97 × 71 mm (W × H × D), DIN rail
+attributes:
+  wiring:
+    value: [1P2W, 3P4W]
+    choice: configurable
+    note: 'Table 2-1 on PDF page 20 also lists 3P3W for devices without MID approval. The text above it names two connection types, and the settings and the Modbus values offer only 3P4W and 1P2W, so 3P3W is not recorded. MID devices are set to 3P4W.'
+    sources:
+    - { document: manual, reference: 'PDF page 20, Tables 2-1 and 2-2, available connection types' }
+    - { document: manual, reference: 'PDF page 77, Voltage Input parameter, Connection type' }
+  currentConnection:
+    value: [transformer, direct]
+    choice: ordered
+    note: 'Transformer for the 5 A device, direct for the 65 A device.'
+    sources:
+    - { document: manual, reference: 'PDF page 15, Performance features, 5 A device and 65 A device' }
+  ratedVoltage:
+    value:
+    - { ln: { min: 100, max: 230 }, ll: { min: 173, max: 400 } }
+    note: 'The table prints 100/173 V and 230/400 V. PDF page 20 also says the device can measure up to 277 V L-N and 480 V L-L on UL networks.'
+    sources:
+    - { document: manual, reference: 'PDF page 91, Measuring inputs for voltage table, Voltage Un (L-N / L-L)' }
+    - { document: manual, reference: 'PDF page 20, Voltage measurement: rated voltages up to 230 V / 400 V' }
+  ratedCurrent:
+    value:
+    - { reference: 1, max: 1.2 }
+    - { reference: 5, max: 6 }
+    - { reference: 10, max: 65 }
+    condition: 1 A or 5 A CT secondary on the 5 A device; 10 A reference and 65 A maximum on the direct-connected 65 A device.
+    note: 'For the 5 A device no reference(maximum) pair is printed: reference is the rated current and max the upper end of the 1–120% measuring range. Its maximum permissible continuous current is 10 A.'
+    sources:
+    - { document: manual, reference: 'PDF page 92, Measuring inputs for current tables, 5 A device and 65 A device' }
+  modbusAvailability:
+    value: ordering-option
+    note: 'Depending on the version the device has Ethernet (Modbus TCP), RS485 (Modbus RTU) or M-BUS.'
+    sources:
+    - { document: manual, reference: 'PDF page 15, Performance features, interface by device version' }
+    - { document: manual, reference: 'PDF page 94, Communication tables' }
+  accuracyClass:
+    value: ["1", "B", "C"]
+    condition: Class 1 (IEC 62053-21) on both devices, and under EN 50470-3 class C on the 5 A device and class B on the 65 A device.
+    sources:
+    - { document: manual, reference: 'PDF page 93, Measuring accuracy table, Total active energy rows' }
+  mounting:
+    value: [din-rail]
+    sources:
+    - { document: manual, reference: 'PDF page 97, Dimensions and weights table, Type of fixing' }
+  dimensions:
+    value: { width: 108, height: 97, depth: 71 }
+    sources:
+    - { document: manual, reference: 'PDF page 97, Dimensions and weights table, Housing dimensions W x H x D' }
+  operatingTemperature:
+    value:
+    - { min: -25, max: 55 }
+    - { min: -40, max: 70 }
+    condition: The range depends on the hardware and is printed on the device.
+    sources:
+    - { document: manual, reference: 'PDF page 98, Ambient conditions table, Ambient temperature during operating phase' }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: manual, reference: 'PDF page 16, Counters and average power demand values: import and export' }
+  pulseOutputs:
+    unknown: 'The manual names no dedicated pulse output; the digital output can send pulses and is counted in digitalOutputs'
+  digitalInputs:
+    value: 1
+    sources:
+    - { document: manual, reference: 'PDF page 93, Digital input table, Number' }
+  digitalOutputs:
+    value: 1
+    note: 'The output works as a switching output, controllable via Modbus, or as a pulse output.'
+    sources:
+    - { document: manual, reference: 'PDF page 94, Digital output table, Number and Design/function' }
+    - { document: manual, reference: 'PDF page 28, Digital output: remote control via Modbus' }
+  monitoring:
+    value: [demand]
+    note: 'No harmonic distortion measurement is stated. The measured value records read with Modbus function code 0x14 carry SAG and SWELL flags (PDF page 112); no event record is described, so events is not listed.'
+    sources:
+    - { document: manual, reference: 'PDF page 16, Counters and average power demand values' }
 communication:
   protocols:
   - modbus-rtu
@@ -36,6 +113,7 @@ communication:
 documents:
 - type: manual
   title: SENTRON PAC2200 Equipment Manual, 12/2022, L1V30415167B-06
+  edition: '12/2022, L1V30415167B-06'
   url: https://cache.industry.siemens.com/dl/files/835/109746835/att_1123515/v2/MAN_L1V30415167B-06_en_en-US.pdf
   reference: Modbus measured variables with the function codes 0x03 and 0x04, Appendix A.1.3, Table A-3, PDF pages 107-110; function codes, PDF page 105. Technical specifications, PDF pages 91-95. Dimensional drawings, PDF page 103. The manual stands in for a datasheet and holds the Modbus tables
   sha256: fa77d5328dcd82c2b43cbd7d93567129f411776c1e2c826f2b24a00eec9da6cf

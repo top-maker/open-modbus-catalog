@@ -2,7 +2,7 @@
 
 The public product catalog and feedback repository for ModioHub.
 
-The catalog holds product packages. A product is one manufacturer model, such as Advantech ADAM-5017UH, covering every device of that model. Each package holds the product's identity, communication metadata and public source links, and, where available, approved illustrations and an executable baseline Thing Model with its simulation data. [ModioHub](https://github.com/top-maker/modiohub), [Modpoll](https://github.com/top-maker/modpoll) and [Modsim](https://github.com/top-maker/modpoll/tree/v2/packages/modsim) read packages from a pinned commit.
+The catalog holds product packages. A product is one manufacturer model, such as Advantech ADAM-5017UH, covering every device of that model. Each package holds the product's identity, communication metadata and public source links, and, where available, approved illustrations and an executable default Thing Model with its simulation data. [ModioHub](https://github.com/top-maker/modiohub), [Modpoll](https://github.com/top-maker/modpoll) and [Modsim](https://github.com/top-maker/modpoll/tree/v2/packages/modsim) read packages from a pinned commit.
 
 Contribute through [GitHub Issues](https://github.com/top-maker/open-modbus-catalog/issues/new/choose) to request a product, report a correction, or suggest a public source. Include the manufacturer, exact model number or part number, and firmware or hardware version when relevant. Share a public source link and page reference when available. Requests that attach a verification report from `modpoll --report` are handled first.
 
@@ -18,7 +18,7 @@ Advantech. Add the manufacturer there before its first product.
 ```
 products/<manufacturer>/<model-number>/
   product.yaml      required: identity, communication and sources
-  model.tm.json     optional: baseline Thing Model, the default one
+  model.tm.json     optional: the default Thing Model
   model.data.json   optional: simulation data for the Thing Model
   model.<name>.tm.json    optional: a further Thing Model
   model.<name>.data.json  optional: simulation data for that one
@@ -254,7 +254,30 @@ Tags of other vocabularies may stand next to a reading tag.
 
 ## Thing Models and simulation
 
-`model.tm.json` is the baseline Thing Model. It follows the
+`model.tm.json` is the default Thing Model. It has three purposes:
+
+- to verify the communication with a device;
+- to give the basic state of a device, so that it can be simulated;
+- to be a baseline for comparing products of one category.
+
+Listing all registers of a device is not its aim; users can write their own
+Thing Model for that. It holds only the common readings of its category that the
+device offers, tagged, with every channel, and with every tariff where there is
+no total, and the identity points (`const`). The check refuses any other point.
+Its read blocks cover only listed registers, except where a manual prescribes a
+block as a whole.
+
+**Migration: if you need all points.** The default Thing Models of the ADAM-4017+,
+ADAM-6050, SDM120-M, SDM72D-M, SDM72D-M-2, iEM3255, PM5560, PAC2200 and PAC3200
+held more points before. A program that fetches the Thing Model by product ID now
+gets fewer, and point names that are no longer in it, for example in a dashboard
+or a data export, stop delivering values. Use `model.full.tm.json` of the product
+instead: it has the same point names, addresses, decoding and read blocks as the
+earlier `model.tm.json`, and `model.full.data.json` is its simulation data.
+Records keyed by the model fingerprint start anew for the nine reduced default
+Thing Models; records keyed by point fingerprint continue.
+
+A Thing Model follows the
 [modpoll-wot](https://github.com/top-maker/modpoll/tree/v2/packages/modpoll-wot) executable profile, and
 its `description` states the hardware, chassis, firmware and register map
 edition it applies to.

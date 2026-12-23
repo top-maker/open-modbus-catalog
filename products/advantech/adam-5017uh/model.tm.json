@@ -13,6 +13,7 @@
   "modpoll:version": "0.2",
   "properties": {
     "AI0_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-0",
       "type": "integer",
       "description": "Analog input channel 0.",
       "readOnly": true,
@@ -31,6 +32,7 @@
       ]
     },
     "AI1_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-1",
       "type": "integer",
       "description": "Analog input channel 1.",
       "readOnly": true,
@@ -49,6 +51,7 @@
       ]
     },
     "AI2_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-2",
       "type": "integer",
       "description": "Analog input channel 2.",
       "readOnly": true,
@@ -67,6 +70,7 @@
       ]
     },
     "AI3_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-3",
       "type": "integer",
       "description": "Analog input channel 3.",
       "readOnly": true,
@@ -85,6 +89,7 @@
       ]
     },
     "AI4_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-4",
       "type": "integer",
       "description": "Analog input channel 4.",
       "readOnly": true,
@@ -103,6 +108,7 @@
       ]
     },
     "AI5_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-5",
       "type": "integer",
       "description": "Analog input channel 5.",
       "readOnly": true,
@@ -121,6 +127,7 @@
       ]
     },
     "AI6_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-6",
       "type": "integer",
       "description": "Analog input channel 6.",
       "readOnly": true,
@@ -139,6 +146,7 @@
       ]
     },
     "AI7_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-7",
       "type": "integer",
       "description": "Analog input channel 7.",
       "readOnly": true,

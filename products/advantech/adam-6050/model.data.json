@@ -18,18 +18,6 @@
     "DO2": true,
     "DO3": true,
     "DO4": true,
-    "DO5": true,
-    "DI0_COUNTER": 4660,
-    "DI1_COUNTER": 4660,
-    "DI2_COUNTER": 4660,
-    "DI3_COUNTER": 4660,
-    "DI4_COUNTER": 4660,
-    "DI5_COUNTER": 4660,
-    "DI6_COUNTER": 4660,
-    "DI7_COUNTER": 4660,
-    "DI8_COUNTER": 4660,
-    "DI9_COUNTER": 4660,
-    "DI10_COUNTER": 4660,
-    "DI11_COUNTER": 4660
+    "DO5": true
   }
 }

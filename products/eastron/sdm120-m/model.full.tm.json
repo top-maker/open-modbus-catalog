@@ -1,0 +1,688 @@
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "modpoll": "https://top-maker.github.io/modpoll/vocab/wot-modbus#",
+      "modv": "https://www.w3.org/2019/wot/modbus",
+      "xsd": "http://www.w3.org/2001/XMLSchema#"
+    }
+  ],
+  "@type": "tm:ThingModel",
+  "title": "Eastron SDM120-M Single-Phase Energy Meter",
+  "description": "This Thing Model extends the default one, model.tm.json: it holds every point of the default one and further registers, read in the same way.\n\nFull model for the Eastron SDM120-M (ordered as SDM120-Modbus) single-phase two-wire DIN-rail energy meter with a 45 A direct connection, read over RS-485 Modbus RTU; it applies to meters that report meter code 0x0020 (32) in holding register 0xFC02. The software version is not stated; the meter reports it in holding register 0xFC84.\n\nRegister map: Eastron SDM120-M User Manual V1.0 (2025), Modbus register Map, PDF pages 11-14. Input registers: input parameters table, from PDF page 11, read with function code 04; values are IEEE 754 32-bit floats in two registers, or signed 64-bit integers in four registers in the counter block at 0x2710. Holding registers: holding parameters table, PDF page 14, read with function code 03, one 16-bit word each. The map gives each value's start address, which this model uses as the zero-based address (register 30001 is start address 0x0000).\n\nThe manual does not state the word order, and no meter was read on hardware: the model reads the high word first, the Modbus default, and the first reading on a real meter must confirm it. The manual states no limit on the request size and no address ranges that may be read together, so every point or run of contiguous points is its own acquisition group. The SDM120-M User Manual V1.1 (2026) covers the SDM120-M(MB) and has no register map. Units are SI symbols: the manual's VAr, kVArh, VArh and Kg are var, kvarh, varh and kg here, and its rows named VAh and Ah are the apparent energy and the charge.\n\nLeft out: the configuration holding registers (demand period, pulse width, rate and output mode, parity and stop bits, meter ID, baud rate, display scroll time, CO2 rate, measurement mode), the write-only reset of historical data, the serial number, which is instance data, and the second block of scaled 32-bit integer registers at 0x280A-0x2846 (voltage, current, powers, power factor, frequency and carbon emissions in units of 0.1 to 0.001), which repeats values the float registers carry and which the catalog's simulation check cannot serve at the type range limits.",
+  "modpoll:version": "0.2",
+  "properties": {
+    "VOLTAGE": {
+      "@type": "modpoll:reading/voltage/l1-n",
+      "type": "number",
+      "description": "Voltage.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 0,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT": {
+      "@type": "modpoll:reading/current/l1",
+      "type": "number",
+      "description": "Current.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 6,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "ACTIVE_POWER": {
+      "@type": "modpoll:reading/active-power/total",
+      "type": "number",
+      "description": "Active power.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 12,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "APPARENT_POWER": {
+      "type": "number",
+      "description": "Apparent power.",
+      "readOnly": true,
+      "unit": "VA",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 18,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "REACTIVE_POWER": {
+      "type": "number",
+      "description": "Reactive power.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 24,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_FACTOR": {
+      "@type": "modpoll:reading/power-factor/total",
+      "type": "number",
+      "description": "Power factor.",
+      "readOnly": true,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 30,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "FREQUENCY": {
+      "@type": "modpoll:reading/frequency",
+      "type": "number",
+      "description": "Frequency.",
+      "readOnly": true,
+      "unit": "Hz",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 70,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "IMPORT_ACTIVE_ENERGY": {
+      "@type": "modpoll:reading/active-energy/import/total",
+      "type": "number",
+      "description": "Import active energy.",
+      "readOnly": true,
+      "unit": "kWh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 72,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "EXPORT_ACTIVE_ENERGY": {
+      "@type": "modpoll:reading/active-energy/export/total",
+      "type": "number",
+      "description": "Export active energy.",
+      "readOnly": true,
+      "unit": "kWh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 74,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "IMPORT_REACTIVE_ENERGY": {
+      "@type": "modpoll:reading/reactive-energy/import/total",
+      "type": "number",
+      "description": "Import reactive energy.",
+      "readOnly": true,
+      "unit": "kvarh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 76,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "EXPORT_REACTIVE_ENERGY": {
+      "@type": "modpoll:reading/reactive-energy/export/total",
+      "type": "number",
+      "description": "Export reactive energy.",
+      "readOnly": true,
+      "unit": "kvarh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 78,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "APPARENT_ENERGY": {
+      "type": "number",
+      "description": "VAh (apparent energy).",
+      "readOnly": true,
+      "unit": "kVAh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 80,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CHARGE": {
+      "type": "number",
+      "description": "Ah (charge in ampere hours).",
+      "readOnly": true,
+      "unit": "Ah",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 82,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_DEMAND": {
+      "type": "number",
+      "description": "Total system power demand.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 84,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_DEMAND_MAX": {
+      "type": "number",
+      "description": "Maximum total system power demand.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 86,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "IMPORT_POWER_DEMAND": {
+      "type": "number",
+      "description": "Import system power demand.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 88,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "IMPORT_POWER_DEMAND_MAX": {
+      "type": "number",
+      "description": "Maximum import system power demand.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 90,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "EXPORT_POWER_DEMAND": {
+      "type": "number",
+      "description": "Export system power demand.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 92,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "EXPORT_POWER_DEMAND_MAX": {
+      "type": "number",
+      "description": "Maximum export system power demand.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 94,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_DEMAND": {
+      "type": "number",
+      "description": "Current demand.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 258,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_DEMAND_MAX": {
+      "type": "number",
+      "description": "Maximum current demand.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 264,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "TOTAL_ACTIVE_ENERGY": {
+      "type": "number",
+      "description": "Total active energy.",
+      "readOnly": true,
+      "unit": "kWh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 342,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "TOTAL_REACTIVE_ENERGY": {
+      "type": "number",
+      "description": "Total reactive energy.",
+      "readOnly": true,
+      "unit": "kvarh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 344,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CO2": {
+      "type": "number",
+      "description": "CO2: carbon emissions computed from the energy and the configured CO2 rate.",
+      "readOnly": true,
+      "unit": "kg",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 20130,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "IMPORT_ACTIVE_ENERGY_WH": {
+      "type": "integer",
+      "description": "Total import active energy.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10000,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "EXPORT_ACTIVE_ENERGY_WH": {
+      "type": "integer",
+      "description": "Total export active energy.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10004,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "IMPORT_REACTIVE_ENERGY_VARH": {
+      "type": "integer",
+      "description": "Total import reactive energy.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10008,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "EXPORT_REACTIVE_ENERGY_VARH": {
+      "type": "integer",
+      "description": "Total export reactive energy.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10012,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "APPARENT_ENERGY_VAH": {
+      "type": "integer",
+      "description": "Total apparent energy.",
+      "readOnly": true,
+      "unit": "VAh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10016,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "TOTAL_ACTIVE_ENERGY_WH": {
+      "type": "integer",
+      "description": "Total active energy.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10020,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "TOTAL_REACTIVE_ENERGY_VARH": {
+      "type": "integer",
+      "description": "Total reactive energy.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "InputRegister",
+          "modv:address": 10024,
+          "modv:quantity": 4,
+          "modv:type": "xsd:long"
+        }
+      ]
+    },
+    "METER_CODE": {
+      "type": "integer",
+      "description": "Meter code: 0x0020 (32) for the SDM120-M.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 65535,
+      "const": 32,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 64514,
+          "modv:quantity": 1,
+          "modv:type": "xsd:unsignedShort"
+        }
+      ]
+    },
+    "SOFTWARE_VERSION": {
+      "type": "integer",
+      "description": "Software version, XX.YY: the high byte is XX and the low byte is YY, each read as two hexadecimal digits.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 65535,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 64644,
+          "modv:quantity": 1,
+          "modv:type": "xsd:unsignedShort"
+        }
+      ]
+    }
+  },
+  "modpoll:acquisition": [
+    {
+      "modv:entity": "HoldingRegister",
+      "modv:address": 64514,
+      "modv:quantity": 1,
+      "modpoll:members": [
+        "METER_CODE"
+      ]
+    },
+    {
+      "modv:entity": "HoldingRegister",
+      "modv:address": 64644,
+      "modv:quantity": 1,
+      "modpoll:members": [
+        "SOFTWARE_VERSION"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 0,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "VOLTAGE"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 6,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "CURRENT"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 12,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "ACTIVE_POWER"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 18,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "APPARENT_POWER"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 24,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "REACTIVE_POWER"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 30,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "POWER_FACTOR"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 70,
+      "modv:quantity": 26,
+      "modpoll:members": [
+        "FREQUENCY",
+        "IMPORT_ACTIVE_ENERGY",
+        "EXPORT_ACTIVE_ENERGY",
+        "IMPORT_REACTIVE_ENERGY",
+        "EXPORT_REACTIVE_ENERGY",
+        "APPARENT_ENERGY",
+        "CHARGE",
+        "POWER_DEMAND",
+        "POWER_DEMAND_MAX",
+        "IMPORT_POWER_DEMAND",
+        "IMPORT_POWER_DEMAND_MAX",
+        "EXPORT_POWER_DEMAND",
+        "EXPORT_POWER_DEMAND_MAX"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 258,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "CURRENT_DEMAND"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 264,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "CURRENT_DEMAND_MAX"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 342,
+      "modv:quantity": 4,
+      "modpoll:members": [
+        "TOTAL_ACTIVE_ENERGY",
+        "TOTAL_REACTIVE_ENERGY"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 10000,
+      "modv:quantity": 28,
+      "modpoll:members": [
+        "IMPORT_ACTIVE_ENERGY_WH",
+        "EXPORT_ACTIVE_ENERGY_WH",
+        "IMPORT_REACTIVE_ENERGY_VARH",
+        "EXPORT_REACTIVE_ENERGY_VARH",
+        "APPARENT_ENERGY_VAH",
+        "TOTAL_ACTIVE_ENERGY_WH",
+        "TOTAL_REACTIVE_ENERGY_VARH"
+      ]
+    },
+    {
+      "modv:entity": "InputRegister",
+      "modv:address": 20130,
+      "modv:quantity": 2,
+      "modpoll:members": [
+        "CO2"
+      ]
+    }
+  ]
+}

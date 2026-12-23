@@ -13,6 +13,7 @@
   "modpoll:version": "0.2",
   "properties": {
     "ACTIVE_ENERGY_IMPORT_TOTAL": {
+      "@type": "modpoll:reading/active-energy/import/total",
       "type": "number",
       "description": "(current) total import active energy.",
       "readOnly": true,
@@ -29,6 +30,7 @@
       ]
     },
     "ACTIVE_ENERGY_EXPORT_TOTAL": {
+      "@type": "modpoll:reading/active-energy/export/total",
       "type": "number",
       "description": "(current) total export active energy.",
       "readOnly": true,
@@ -45,6 +47,7 @@
       ]
     },
     "VOLTAGE_A": {
+      "@type": "modpoll:reading/voltage/l1-unstated",
       "type": "number",
       "description": "Phase A voltage.",
       "readOnly": true,
@@ -61,6 +64,7 @@
       ]
     },
     "VOLTAGE_B": {
+      "@type": "modpoll:reading/voltage/l2-unstated",
       "type": "number",
       "description": "Phase B voltage.",
       "readOnly": true,
@@ -77,6 +81,7 @@
       ]
     },
     "VOLTAGE_C": {
+      "@type": "modpoll:reading/voltage/l3-unstated",
       "type": "number",
       "description": "Phase C voltage.",
       "readOnly": true,
@@ -93,6 +98,7 @@
       ]
     },
     "CURRENT_A": {
+      "@type": "modpoll:reading/current/l1",
       "type": "number",
       "description": "Phase A current.",
       "readOnly": true,
@@ -109,6 +115,7 @@
       ]
     },
     "CURRENT_B": {
+      "@type": "modpoll:reading/current/l2",
       "type": "number",
       "description": "Phase B current.",
       "readOnly": true,
@@ -125,6 +132,7 @@
       ]
     },
     "CURRENT_C": {
+      "@type": "modpoll:reading/current/l3",
       "type": "number",
       "description": "Phase C current.",
       "readOnly": true,

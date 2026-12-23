@@ -9,10 +9,11 @@
   ],
   "@type": "tm:ThingModel",
   "title": "Advantech ADAM-4017+ 8-Channel Analog Input Module",
-  "description": "Baseline model for the Advantech ADAM-4017+ 8-channel differential analog input module (mV, V and mA inputs) read over RS-485 Modbus RTU; it applies to modules that report module name words 0x4017 and 0x5000 in holding registers 40211 and 40212. The module ships with the ADAM ASCII protocol and must be switched to Modbus first (ADAM-4000 Series User Manual Ed. 9, Appendix H.1, PDF page 290).\n\nRegister map: ADAM-4000 Series User Manual Ed. 9, Appendix G.1. Holding registers: table 3 'ADAM-4017+ 8-channel Analog Input Module', PDF page 277 (printed page 265), 4X addresses, one 16-bit register each; the manual lists the function code only as the 4X data table, which this model reads as holding registers. Addresses here are zero-based: 40001 is address 0.\n\nThe manual does not state the encoding of the current values (signedness and scaling follow the channel's input range and data format), so each channel is exposed as a raw word and the user decodes it with the range the channel is set to. The manual's examples for the two firmware version words are 0xA200 and 0x0000; it does not describe their encoding.\n\nLeft out: the per-channel type codes and the channel enable word, which are configuration, and the writes the manual marks R/W.",
+  "description": "Default model for the Advantech ADAM-4017+ 8-channel differential analog input module (mV, V and mA inputs) read over RS-485 Modbus RTU; it applies to modules that report module name words 0x4017 and 0x5000 in holding registers 40211 and 40212. The module ships with the ADAM ASCII protocol and must be switched to Modbus first (ADAM-4000 Series User Manual Ed. 9, Appendix H.1, PDF page 290).\n\nRegister map: ADAM-4000 Series User Manual Ed. 9, Appendix G.1. Holding registers: table 3 'ADAM-4017+ 8-channel Analog Input Module', PDF page 277 (printed page 265), 4X addresses, one 16-bit register each; the manual lists the function code only as the 4X data table, which this model reads as holding registers. Addresses here are zero-based: 40001 is address 0.\n\nThe manual does not state the encoding of the current values (signedness and scaling follow the channel's input range and data format), so each channel is exposed as a raw word and the user decodes it with the range the channel is set to.\n\nThis default Thing Model holds only the eight analog input channels and the two module name words that identify the module: enough to verify the communication, to simulate the basic state of the device and to compare it with other products. It leaves out the two firmware version words; model.full.tm.json has all of these points.\n\nLeft out of both Thing Models: the per-channel type codes and the channel enable word, which are configuration, and the writes the manual marks R/W.",
   "modpoll:version": "0.2",
   "properties": {
     "AI0_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-0",
       "type": "integer",
       "description": "Raw current value of analog input channel 0.",
       "readOnly": true,
@@ -31,6 +32,7 @@
       ]
     },
     "AI1_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-1",
       "type": "integer",
       "description": "Raw current value of analog input channel 1.",
       "readOnly": true,
@@ -49,6 +51,7 @@
       ]
     },
     "AI2_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-2",
       "type": "integer",
       "description": "Raw current value of analog input channel 2.",
       "readOnly": true,
@@ -67,6 +70,7 @@
       ]
     },
     "AI3_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-3",
       "type": "integer",
       "description": "Raw current value of analog input channel 3.",
       "readOnly": true,
@@ -85,6 +89,7 @@
       ]
     },
     "AI4_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-4",
       "type": "integer",
       "description": "Raw current value of analog input channel 4.",
       "readOnly": true,
@@ -103,6 +108,7 @@
       ]
     },
     "AI5_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-5",
       "type": "integer",
       "description": "Raw current value of analog input channel 5.",
       "readOnly": true,
@@ -121,6 +127,7 @@
       ]
     },
     "AI6_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-6",
       "type": "integer",
       "description": "Raw current value of analog input channel 6.",
       "readOnly": true,
@@ -139,6 +146,7 @@
       ]
     },
     "AI7_RAW": {
+      "@type": "modpoll:reading/analog-input/channel-7",
       "type": "integer",
       "description": "Raw current value of analog input channel 7.",
       "readOnly": true,
@@ -193,42 +201,6 @@
           "modv:type": "xsd:unsignedShort"
         }
       ]
-    },
-    "VERSION_1": {
-      "type": "integer",
-      "description": "First firmware version word.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 65535,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 212,
-          "modv:quantity": 1,
-          "modv:type": "xsd:unsignedShort"
-        }
-      ]
-    },
-    "VERSION_2": {
-      "type": "integer",
-      "description": "Second firmware version word.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 65535,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 213,
-          "modv:quantity": 1,
-          "modv:type": "xsd:unsignedShort"
-        }
-      ]
     }
   },
   "modpoll:acquisition": [
@@ -250,12 +222,10 @@
     {
       "modv:entity": "HoldingRegister",
       "modv:address": 210,
-      "modv:quantity": 4,
+      "modv:quantity": 2,
       "modpoll:members": [
         "MODULE_NAME_1",
-        "MODULE_NAME_2",
-        "VERSION_1",
-        "VERSION_2"
+        "MODULE_NAME_2"
       ]
     }
   ]

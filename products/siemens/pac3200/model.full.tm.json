@@ -1,0 +1,1058 @@
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "modpoll": "https://top-maker.github.io/modpoll/vocab/wot-modbus#",
+      "modv": "https://www.w3.org/2019/wot/modbus",
+      "xsd": "http://www.w3.org/2001/XMLSchema#"
+    }
+  ],
+  "@type": "tm:ThingModel",
+  "title": "Siemens SENTRON PAC3200 Power Monitoring Device",
+  "description": "This Thing Model extends the default one, model.tm.json: it holds every point of the default one and further registers, read in the same way.\n\nFull model for the Siemens SENTRON PAC3200 power monitoring device (Ethernet Modbus TCP; Modbus RTU through the optional PAC RS485 expansion module), read over Modbus.\n\nRegister map: SENTRON PAC3200 Manual 02/2008 A5E01168664B-04, section 3.9.3 'Modbus measured variables with the function codes 0x03 and 0x04'. Holding registers: Table 3-6, PDF pages 42-45, read with function code 03 (04 returns the same data); Float values are IEEE 754 in two registers, unsigned long values in two registers and double values in four registers. The bit layouts of the status words are in Table 3-7, PDF page 46 (digital inputs and outputs), and Tables 3-8 and 3-9, PDF page 47 (device status and limit violations). The manual lists each value by an 'offset', which this model uses as the zero-based address on the wire: offset 1 (the voltage Va-n) is address 1, and address 0 is not used.\n\nThe manual does not state the address on the wire. The Siemens application example 'Data Exchange between S7-1200 and SENTRON PAC via MODBUS TCP (Set 22)', Entry ID 40614428 V14.0, Table 3-12 on PDF page 26, reads the PAC3200 total active power (offset 65) with MB_DATA_ADDR 40001 + 65 = 40066, and the Siemens document 'Modbus/TCP with MB_CLIENT and MB_SERVER', Entry ID 102020340, Table 4-5, PDF pages 23-24, maps MB_DATA_ADDR 40001 to the holding register at remote address 0. So the offset is the zero-based address on the wire. The LOGO! application example, Entry ID 109779762, PDF page 13, enters 'Register 2' for the offset 1 value, which agrees with a one-based register display. A read must start on the first register of a value. The manuals do not state the word order, and the Set 22 example reads the two registers of the active power directly as an S7 Real, which means the first register holds the high word. The model reads the high word first for every multi-register value, and no device was read on hardware. The status words are kept raw.\n\nLeft out: the maximum and minimum values, the parameter change counters and the limit violation counter, the settings and the command parameters, and the device information blocks.",
+  "modpoll:version": "0.2",
+  "properties": {
+    "VOLTAGE_L1_N": {
+      "@type": "modpoll:reading/voltage/l1-n",
+      "type": "number",
+      "description": "Voltage Va-n.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 1,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_L2_N": {
+      "@type": "modpoll:reading/voltage/l2-n",
+      "type": "number",
+      "description": "Voltage Vb-n.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 3,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_L3_N": {
+      "@type": "modpoll:reading/voltage/l3-n",
+      "type": "number",
+      "description": "Voltage Vc-n.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 5,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_L1_L2": {
+      "type": "number",
+      "description": "Voltage Va-b.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 7,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_L2_L3": {
+      "type": "number",
+      "description": "Voltage Vb-c.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 9,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_L3_L1": {
+      "type": "number",
+      "description": "Voltage Vc-a.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 11,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_L1": {
+      "@type": "modpoll:reading/current/l1",
+      "type": "number",
+      "description": "Current a.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 13,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_L2": {
+      "@type": "modpoll:reading/current/l2",
+      "type": "number",
+      "description": "Current b.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 15,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_L3": {
+      "@type": "modpoll:reading/current/l3",
+      "type": "number",
+      "description": "Current c.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 17,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "APPARENT_POWER_L1": {
+      "type": "number",
+      "description": "Apparent Power a.",
+      "readOnly": true,
+      "unit": "VA",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 19,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "APPARENT_POWER_L2": {
+      "type": "number",
+      "description": "Apparent Power b.",
+      "readOnly": true,
+      "unit": "VA",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 21,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "APPARENT_POWER_L3": {
+      "type": "number",
+      "description": "Apparent Power c.",
+      "readOnly": true,
+      "unit": "VA",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 23,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "ACTIVE_POWER_L1": {
+      "type": "number",
+      "description": "Active Power a.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 25,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "ACTIVE_POWER_L2": {
+      "type": "number",
+      "description": "Active Power b.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 27,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "ACTIVE_POWER_L3": {
+      "type": "number",
+      "description": "Active Power c.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 29,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "REACTIVE_POWER_L1": {
+      "type": "number",
+      "description": "Reactive Power a.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 31,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "REACTIVE_POWER_L2": {
+      "type": "number",
+      "description": "Reactive Power b.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 33,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "REACTIVE_POWER_L3": {
+      "type": "number",
+      "description": "Reactive Power c.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 35,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_FACTOR_L1": {
+      "type": "number",
+      "description": "Power Factor a, range 0 to 1.",
+      "readOnly": true,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 37,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_FACTOR_L2": {
+      "type": "number",
+      "description": "Power Factor b, range 0 to 1.",
+      "readOnly": true,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 39,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_FACTOR_L3": {
+      "type": "number",
+      "description": "Power Factor c, range 0 to 1.",
+      "readOnly": true,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 41,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "THD_VOLTAGE_L1": {
+      "type": "number",
+      "description": "THD-R Voltage a, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 43,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "THD_VOLTAGE_L2": {
+      "type": "number",
+      "description": "THD-R Voltage b, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 45,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "THD_VOLTAGE_L3": {
+      "type": "number",
+      "description": "THD-R Voltage c, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 47,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "THD_CURRENT_L1": {
+      "type": "number",
+      "description": "THD-R Current a, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 49,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "THD_CURRENT_L2": {
+      "type": "number",
+      "description": "THD-R Current b, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 51,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "THD_CURRENT_L3": {
+      "type": "number",
+      "description": "THD-R Current c, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 53,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "FREQUENCY": {
+      "@type": "modpoll:reading/frequency",
+      "type": "number",
+      "description": "Frequency, range 45 to 65.",
+      "readOnly": true,
+      "unit": "Hz",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 55,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_LN_AVG": {
+      "type": "number",
+      "description": "Average Voltage Vph-n.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 57,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_LL_AVG": {
+      "type": "number",
+      "description": "Average Voltage Vph-ph.",
+      "readOnly": true,
+      "unit": "V",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 59,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_AVG": {
+      "type": "number",
+      "description": "Average Current.",
+      "readOnly": true,
+      "unit": "A",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 61,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "APPARENT_POWER_TOTAL": {
+      "type": "number",
+      "description": "Total Apparent Power.",
+      "readOnly": true,
+      "unit": "VA",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 63,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "ACTIVE_POWER_TOTAL": {
+      "@type": "modpoll:reading/active-power/total",
+      "type": "number",
+      "description": "Total Active Power.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 65,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "REACTIVE_POWER_TOTAL": {
+      "type": "number",
+      "description": "Total Reactive Power.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 67,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "POWER_FACTOR_TOTAL": {
+      "@type": "modpoll:reading/power-factor/total",
+      "type": "number",
+      "description": "Total Power Factor.",
+      "readOnly": true,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 69,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "VOLTAGE_UNBALANCE": {
+      "type": "number",
+      "description": "Amplitude Unbalance - Voltage, range 0 to 100.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 71,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "CURRENT_UNBALANCE": {
+      "type": "number",
+      "description": "Amplitude Unbalance - Current, range 0 to 200.",
+      "readOnly": true,
+      "unit": "%",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 73,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "LIMIT_VIOLATIONS_RAW": {
+      "type": "integer",
+      "description": "Limit violation word: byte 3 bits 0 to 5 flag limits 0 to 5 (1 is a violation) and byte 0 bit 0 the limit logic.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "unit": "count",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 203,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "DEVICE_STATUS_RAW": {
+      "type": "integer",
+      "description": "Device diagnostics and device status word: byte 0 system status, byte 1 module slot and pulse rate, byte 2 saved events.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "unit": "count",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 205,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "DIGITAL_OUTPUT_STATUS_RAW": {
+      "type": "integer",
+      "description": "Status of the digital output: byte 3 bit 0 is the output.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "unit": "count",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 207,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "DIGITAL_INPUT_STATUS_RAW": {
+      "type": "integer",
+      "description": "Status of the digital input: byte 3 bit 0 is input 0.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "unit": "count",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 209,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "ACTIVE_TARIFF": {
+      "type": "integer",
+      "description": "Active tariff: 0 is tariff 1, 1 is tariff 2.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 211,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "WORKING_HOURS": {
+      "type": "integer",
+      "description": "Working hours counter, range 0 to 999999999.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "unit": "s",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 213,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "UNIVERSAL_COUNTER": {
+      "type": "integer",
+      "description": "Universal counter, range 0 to 999999999.",
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "unit": "count",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 215,
+          "modv:quantity": 2,
+          "modv:type": "xsd:unsignedInt"
+        }
+      ]
+    },
+    "DEMAND_ACTIVE_POWER_IMPORT": {
+      "type": "number",
+      "description": "Demand Active Power - Import.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 501,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "DEMAND_REACTIVE_POWER_IMPORT": {
+      "type": "number",
+      "description": "Demand Reactive Power - Import.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 503,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "DEMAND_ACTIVE_POWER_EXPORT": {
+      "type": "number",
+      "description": "Demand Active Power - Export.",
+      "readOnly": true,
+      "unit": "W",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 505,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "DEMAND_REACTIVE_POWER_EXPORT": {
+      "type": "number",
+      "description": "Demand Reactive Power - Export.",
+      "readOnly": true,
+      "unit": "var",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 507,
+          "modv:quantity": 2,
+          "modv:type": "xsd:float"
+        }
+      ]
+    },
+    "ACTIVE_ENERGY_IMPORT_T1": {
+      "@type": "modpoll:reading/active-energy/import/tariff-1",
+      "type": "number",
+      "description": "Active Energy Import Tariff 1, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 801,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "ACTIVE_ENERGY_IMPORT_T2": {
+      "@type": "modpoll:reading/active-energy/import/tariff-2",
+      "type": "number",
+      "description": "Active Energy Import Tariff 2, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 805,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "ACTIVE_ENERGY_EXPORT_T1": {
+      "@type": "modpoll:reading/active-energy/export/tariff-1",
+      "type": "number",
+      "description": "Active Energy Export Tariff 1, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 809,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "ACTIVE_ENERGY_EXPORT_T2": {
+      "@type": "modpoll:reading/active-energy/export/tariff-2",
+      "type": "number",
+      "description": "Active Energy Export Tariff 2, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "Wh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 813,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "REACTIVE_ENERGY_IMPORT_T1": {
+      "@type": "modpoll:reading/reactive-energy/import/tariff-1",
+      "type": "number",
+      "description": "Reactive Energy Import Tariff 1, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 817,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "REACTIVE_ENERGY_IMPORT_T2": {
+      "@type": "modpoll:reading/reactive-energy/import/tariff-2",
+      "type": "number",
+      "description": "Reactive Energy Import Tariff 2, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 821,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "REACTIVE_ENERGY_EXPORT_T1": {
+      "@type": "modpoll:reading/reactive-energy/export/tariff-1",
+      "type": "number",
+      "description": "Reactive Energy Export Tariff 1, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 825,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "REACTIVE_ENERGY_EXPORT_T2": {
+      "@type": "modpoll:reading/reactive-energy/export/tariff-2",
+      "type": "number",
+      "description": "Reactive Energy Export Tariff 2, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "varh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 829,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "APPARENT_ENERGY_T1": {
+      "type": "number",
+      "description": "Apparent Energy Tariff 1, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "VAh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 833,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    },
+    "APPARENT_ENERGY_T2": {
+      "type": "number",
+      "description": "Apparent Energy Tariff 2, overflow at 1.0e+12.",
+      "readOnly": true,
+      "unit": "VAh",
+      "forms": [
+        {
+          "op": "readproperty",
+          "contentType": "application/octet-stream",
+          "modv:entity": "HoldingRegister",
+          "modv:address": 837,
+          "modv:quantity": 4,
+          "modv:type": "xsd:double"
+        }
+      ]
+    }
+  },
+  "modpoll:acquisition": [
+    {
+      "modv:entity": "HoldingRegister",
+      "modv:address": 1,
+      "modv:quantity": 74,
+      "modpoll:members": [
+        "VOLTAGE_L1_N",
+        "VOLTAGE_L2_N",
+        "VOLTAGE_L3_N",
+        "VOLTAGE_L1_L2",
+        "VOLTAGE_L2_L3",
+        "VOLTAGE_L3_L1",
+        "CURRENT_L1",
+        "CURRENT_L2",
+        "CURRENT_L3",
+        "APPARENT_POWER_L1",
+        "APPARENT_POWER_L2",
+        "APPARENT_POWER_L3",
+        "ACTIVE_POWER_L1",
+        "ACTIVE_POWER_L2",
+        "ACTIVE_POWER_L3",
+        "REACTIVE_POWER_L1",
+        "REACTIVE_POWER_L2",
+        "REACTIVE_POWER_L3",
+        "POWER_FACTOR_L1",
+        "POWER_FACTOR_L2",
+        "POWER_FACTOR_L3",
+        "THD_VOLTAGE_L1",
+        "THD_VOLTAGE_L2",
+        "THD_VOLTAGE_L3",
+        "THD_CURRENT_L1",
+        "THD_CURRENT_L2",
+        "THD_CURRENT_L3",
+        "FREQUENCY",
+        "VOLTAGE_LN_AVG",
+        "VOLTAGE_LL_AVG",
+        "CURRENT_AVG",
+        "APPARENT_POWER_TOTAL",
+        "ACTIVE_POWER_TOTAL",
+        "REACTIVE_POWER_TOTAL",
+        "POWER_FACTOR_TOTAL",
+        "VOLTAGE_UNBALANCE",
+        "CURRENT_UNBALANCE"
+      ]
+    },
+    {
+      "modv:entity": "HoldingRegister",
+      "modv:address": 203,
+      "modv:quantity": 14,
+      "modpoll:members": [
+        "LIMIT_VIOLATIONS_RAW",
+        "DEVICE_STATUS_RAW",
+        "DIGITAL_OUTPUT_STATUS_RAW",
+        "DIGITAL_INPUT_STATUS_RAW",
+        "ACTIVE_TARIFF",
+        "WORKING_HOURS",
+        "UNIVERSAL_COUNTER"
+      ]
+    },
+    {
+      "modv:entity": "HoldingRegister",
+      "modv:address": 501,
+      "modv:quantity": 8,
+      "modpoll:members": [
+        "DEMAND_ACTIVE_POWER_IMPORT",
+        "DEMAND_REACTIVE_POWER_IMPORT",
+        "DEMAND_ACTIVE_POWER_EXPORT",
+        "DEMAND_REACTIVE_POWER_EXPORT"
+      ]
+    },
+    {
+      "modv:entity": "HoldingRegister",
+      "modv:address": 801,
+      "modv:quantity": 40,
+      "modpoll:members": [
+        "ACTIVE_ENERGY_IMPORT_T1",
+        "ACTIVE_ENERGY_IMPORT_T2",
+        "ACTIVE_ENERGY_EXPORT_T1",
+        "ACTIVE_ENERGY_EXPORT_T2",
+        "REACTIVE_ENERGY_IMPORT_T1",
+        "REACTIVE_ENERGY_IMPORT_T2",
+        "REACTIVE_ENERGY_EXPORT_T1",
+        "REACTIVE_ENERGY_EXPORT_T2",
+        "APPARENT_ENERGY_T1",
+        "APPARENT_ENERGY_T2"
+      ]
+    }
+  ]
+}

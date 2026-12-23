@@ -9,10 +9,11 @@
   ],
   "@type": "tm:ThingModel",
   "title": "Advantech ADAM-6050 18-Channel Isolated Digital I/O Module",
-  "description": "Baseline model for the Advantech ADAM-6050 18-channel isolated digital I/O module (12 digital inputs, 6 digital outputs) read over Modbus TCP.\n\nRegister map: ADAM-6000 User Manual Ed. 12, Appendix B.2 'ADAM-6000 I/O Modbus Mapping Tables', ADAM-6050 tables, PDF pages 214-218 (printed pages 204-208); function codes in section 7.3.2, PDF pages 106-108. Discrete inputs: table 'DI value', PDF page 214, digital inputs 00001-00012, read with function code 02 (example on PDF page 107). Coils: table 'DO value', PDF page 215, digital outputs 00017-00022, read with function code 01 (same example page). Holding registers: table 'Counter/Frequency value', PDF page 217, 40001-40024, an unsigned 32-bit count in two registers per channel, with remark 1 on PDF page 218. The 0X and 4X reference numbers are converted to zero-based addresses (00001 is address 0, 40001 is address 0), which the register tables imply.\n\nBLOCKING CONFLICT to settle on hardware: the manual's own example frames (section 7.3.2, PDF pages 107-108) use the reference number as the start address on the wire (coils 00001-00008 read with start address 0x0001, analog inputs 40001-40002 with start address 0x0001), which would be one higher than this model; the model follows the register tables. The 32-bit counters read the low word first: the manual gives counter = (value of 40002) x 65536 + (value of 40001) (remark 1, PDF page 218), so these points set the word order to low first. They are valid only for a channel configured as a counter. In frequency mode the low word holds the frequency in units of 0.1 Hz and the points are not meaningful.\n\nLeft out: the counter start, clear, overflow and latch bits and the pulse settings, which are configuration or control; the all-channel DI and DO words (40301, 40303), whose bit layout the manual does not state; the diagnostic words and the GCL flag and counters; and the module name words, whose value for this module is not documented.",
+  "description": "Default model for the Advantech ADAM-6050 18-channel isolated digital I/O module (12 digital inputs, 6 digital outputs) read over Modbus TCP.\n\nRegister map: ADAM-6000 User Manual Ed. 12, Appendix B.2 'ADAM-6000 I/O Modbus Mapping Tables', ADAM-6050 tables, PDF pages 214-218 (printed pages 204-208); function codes in section 7.3.2, PDF pages 106-108. Discrete inputs: table 'DI value', PDF page 214, digital inputs 00001-00012, read with function code 02 (example on PDF page 107). Coils: table 'DO value', PDF page 215, digital outputs 00017-00022, read with function code 01 (same example page). The 0X reference numbers are converted to zero-based addresses (00001 is address 0), which the register tables imply.\n\nBLOCKING CONFLICT to settle on hardware: the manual's own example frames (section 7.3.2, PDF pages 107-108) use the reference number as the start address on the wire (coils 00001-00008 read with start address 0x0001, analog inputs 40001-40002 with start address 0x0001), which would be one higher than this model; the model follows the register tables.\n\nThis default Thing Model holds only the twelve digital inputs and six digital outputs: enough to verify the communication, to simulate the basic state of the device and to compare it with other products. It leaves out the counter or frequency values of the digital inputs; model.full.tm.json has all of these points.\n\nLeft out of both Thing Models: the counter start, clear, overflow and latch bits and the pulse settings, which are configuration or control; the all-channel DI and DO words (40301, 40303), whose bit layout the manual does not state; the diagnostic words and the GCL flag and counters; and the module name words, whose value for this module is not documented.",
   "modpoll:version": "0.2",
   "properties": {
     "DI0": {
+      "@type": "modpoll:reading/digital-input/channel-0",
       "type": "boolean",
       "description": "State of digital input channel 0 (1 when the input is active).",
       "readOnly": true,
@@ -28,6 +29,7 @@
       ]
     },
     "DI1": {
+      "@type": "modpoll:reading/digital-input/channel-1",
       "type": "boolean",
       "description": "State of digital input channel 1 (1 when the input is active).",
       "readOnly": true,
@@ -43,6 +45,7 @@
       ]
     },
     "DI2": {
+      "@type": "modpoll:reading/digital-input/channel-2",
       "type": "boolean",
       "description": "State of digital input channel 2 (1 when the input is active).",
       "readOnly": true,
@@ -58,6 +61,7 @@
       ]
     },
     "DI3": {
+      "@type": "modpoll:reading/digital-input/channel-3",
       "type": "boolean",
       "description": "State of digital input channel 3 (1 when the input is active).",
       "readOnly": true,
@@ -73,6 +77,7 @@
       ]
     },
     "DI4": {
+      "@type": "modpoll:reading/digital-input/channel-4",
       "type": "boolean",
       "description": "State of digital input channel 4 (1 when the input is active).",
       "readOnly": true,
@@ -88,6 +93,7 @@
       ]
     },
     "DI5": {
+      "@type": "modpoll:reading/digital-input/channel-5",
       "type": "boolean",
       "description": "State of digital input channel 5 (1 when the input is active).",
       "readOnly": true,
@@ -103,6 +109,7 @@
       ]
     },
     "DI6": {
+      "@type": "modpoll:reading/digital-input/channel-6",
       "type": "boolean",
       "description": "State of digital input channel 6 (1 when the input is active).",
       "readOnly": true,
@@ -118,6 +125,7 @@
       ]
     },
     "DI7": {
+      "@type": "modpoll:reading/digital-input/channel-7",
       "type": "boolean",
       "description": "State of digital input channel 7 (1 when the input is active).",
       "readOnly": true,
@@ -133,6 +141,7 @@
       ]
     },
     "DI8": {
+      "@type": "modpoll:reading/digital-input/channel-8",
       "type": "boolean",
       "description": "State of digital input channel 8 (1 when the input is active).",
       "readOnly": true,
@@ -148,6 +157,7 @@
       ]
     },
     "DI9": {
+      "@type": "modpoll:reading/digital-input/channel-9",
       "type": "boolean",
       "description": "State of digital input channel 9 (1 when the input is active).",
       "readOnly": true,
@@ -163,6 +173,7 @@
       ]
     },
     "DI10": {
+      "@type": "modpoll:reading/digital-input/channel-10",
       "type": "boolean",
       "description": "State of digital input channel 10 (1 when the input is active).",
       "readOnly": true,
@@ -178,6 +189,7 @@
       ]
     },
     "DI11": {
+      "@type": "modpoll:reading/digital-input/channel-11",
       "type": "boolean",
       "description": "State of digital input channel 11 (1 when the input is active).",
       "readOnly": true,
@@ -193,6 +205,7 @@
       ]
     },
     "DO0": {
+      "@type": "modpoll:reading/digital-output/channel-0",
       "type": "boolean",
       "description": "Output state of digital output channel 0.",
       "readOnly": true,
@@ -208,6 +221,7 @@
       ]
     },
     "DO1": {
+      "@type": "modpoll:reading/digital-output/channel-1",
       "type": "boolean",
       "description": "Output state of digital output channel 1.",
       "readOnly": true,
@@ -223,6 +237,7 @@
       ]
     },
     "DO2": {
+      "@type": "modpoll:reading/digital-output/channel-2",
       "type": "boolean",
       "description": "Output state of digital output channel 2.",
       "readOnly": true,
@@ -238,6 +253,7 @@
       ]
     },
     "DO3": {
+      "@type": "modpoll:reading/digital-output/channel-3",
       "type": "boolean",
       "description": "Output state of digital output channel 3.",
       "readOnly": true,
@@ -253,6 +269,7 @@
       ]
     },
     "DO4": {
+      "@type": "modpoll:reading/digital-output/channel-4",
       "type": "boolean",
       "description": "Output state of digital output channel 4.",
       "readOnly": true,
@@ -268,6 +285,7 @@
       ]
     },
     "DO5": {
+      "@type": "modpoll:reading/digital-output/channel-5",
       "type": "boolean",
       "description": "Output state of digital output channel 5.",
       "readOnly": true,
@@ -279,234 +297,6 @@
           "modv:address": 21,
           "modv:quantity": 1,
           "modv:type": "xsd:boolean"
-        }
-      ]
-    },
-    "DI0_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 0.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 0,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI1_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 1.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 2,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI2_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 2.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 4,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI3_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 3.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 6,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI4_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 4.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 8,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI5_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 5.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 10,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI6_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 6.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 12,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI7_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 7.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 14,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI8_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 8.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 16,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI9_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 9.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 18,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI10_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 10.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 20,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
-        }
-      ]
-    },
-    "DI11_COUNTER": {
-      "type": "integer",
-      "description": "Counter value of digital input channel 11.",
-      "readOnly": true,
-      "minimum": 0,
-      "maximum": 4294967295,
-      "unit": "count",
-      "forms": [
-        {
-          "op": "readproperty",
-          "contentType": "application/octet-stream",
-          "modv:entity": "HoldingRegister",
-          "modv:address": 22,
-          "modv:quantity": 2,
-          "modv:type": "xsd:unsignedInt",
-          "modv:mostSignificantWord": false
         }
       ]
     }
@@ -542,25 +332,6 @@
         "DI9",
         "DI10",
         "DI11"
-      ]
-    },
-    {
-      "modv:entity": "HoldingRegister",
-      "modv:address": 0,
-      "modv:quantity": 24,
-      "modpoll:members": [
-        "DI0_COUNTER",
-        "DI1_COUNTER",
-        "DI2_COUNTER",
-        "DI3_COUNTER",
-        "DI4_COUNTER",
-        "DI5_COUNTER",
-        "DI6_COUNTER",
-        "DI7_COUNTER",
-        "DI8_COUNTER",
-        "DI9_COUNTER",
-        "DI10_COUNTER",
-        "DI11_COUNTER"
       ]
     }
   ]

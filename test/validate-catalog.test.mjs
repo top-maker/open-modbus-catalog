@@ -385,12 +385,12 @@ const modelProblems = points => meterModel(points).run().errors.join('\n');
 describe('accepts reading tags', () => {
   const accepted = points => assert.deepEqual(meterModel(points).run().errors, []);
 
-  it('tags on the list, an untagged identity point and an untagged point', () => {
-    accepted({ U1: tagged('voltage/l1-n', 'V'), PF: tagged('power-factor/total'), CODE: { const: 7 }, OTHER: {} });
+  it('tags on the list and an untagged identity point', () => {
+    accepted({ U1: tagged('voltage/l1-n', 'V'), PF: tagged('power-factor/total'), CODE: { const: 7 } });
   });
 
   it('a tag of another vocabulary next to a reading tag', () => {
-    accepted({ U1: { '@type': ['saref:Voltage', 'modpoll:reading/voltage/l1-n'], unit: 'V' }, T: { '@type': 'saref:Temperature' } });
+    accepted({ U1: { '@type': ['saref:Voltage', 'modpoll:reading/voltage/l1-n'], unit: 'V' }, T: { '@type': 'saref:Temperature', const: 1 } });
   });
 
   it('variants in place of listed readings, and each tariff where there is no total', () => {
@@ -453,10 +453,9 @@ describe('rejects reading tags', () => {
     });
   }
 
-  it('an untagged point that is no identity point, where only common readings are allowed', () => {
-    const { root } = meterModel({ A: tagged('current/l1', 'A'), CODE: { const: 7 }, OTHER: {} });
-    const { errors } = validateCatalog(root, listFiles(root), { commonReadingsOnly: true });
-    assert.deepEqual(errors, [`${modelPath}: properties/OTHER: a default Thing Model holds only tagged common readings and identity points`]);
+  it('an untagged point that is no identity point in a default Thing Model', () => {
+    assert.equal(modelProblems({ A: tagged('current/l1', 'A'), CODE: { const: 7 }, OTHER: {} }),
+      `${modelPath}: properties/OTHER: a default Thing Model holds only tagged common readings and identity points`);
   });
 });
 
@@ -472,7 +471,7 @@ describe('further Thing Models', () => {
     assert.deepEqual(run({ ...base, [`${product}/model.full.tm.json`]: further }), []);
     assert.deepEqual(run({ ...base, [`${product}/model.firmware-2.tm.json`]: further, [`${product}/model.firmware-2.data.json`]: simulationData(['A', 'OTHER']) }), []);
     const { root } = catalog(meter(), { ...base, [`${product}/model.full.tm.json`]: further });
-    assert.deepEqual(validateCatalog(root, listFiles(root), { commonReadingsOnly: true }).errors, []);
+    assert.deepEqual(validateCatalog(root, listFiles(root)).errors, []);
   });
 
   it('refuses one without the default Thing Model', () => {

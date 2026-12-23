@@ -102,12 +102,8 @@ function readingKey(name, readings) {
   return !name.includes('<') && Object.hasOwn(readings, key) ? key : undefined;
 }
 
-/**
- * Checks the catalog under `root` (a directory URL) and returns every problem.
- * `commonReadingsOnly` also refuses a point of a default Thing Model that is
- * neither tagged nor an identity point.
- */
-export function validateCatalog(root, files = listFiles(root), { commonReadingsOnly = false } = {}) {
+/** Checks the catalog under `root` (a directory URL) and returns every problem. */
+export function validateCatalog(root, files = listFiles(root)) {
   const errors = [];
   const fail = (path, message, line) => errors.push(`${path}${line ? `:${line}` : ''}: ${message}`);
   const guard = (path, action) => {
@@ -268,7 +264,7 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
       const where = `properties/${point}`;
       const tags = [property?.['@type'] ?? []].flat().filter(type => typeof type === 'string' && type.startsWith('modpoll:'));
       if (tags.length > 1) fail(path, `${where}/@type: more than one reading tag`);
-      if (!tags.length && commonReadingsOnly && path.endsWith('/model.tm.json') && property?.const === undefined) {
+      if (!tags.length && path.endsWith('/model.tm.json') && property?.const === undefined) {
         fail(path, `${where}: a default Thing Model holds only tagged common readings and identity points`);
       }
       for (const tag of tags) {

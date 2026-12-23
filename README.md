@@ -18,8 +18,11 @@ Advantech. Add the manufacturer there before its first product.
 ```
 products/<manufacturer>/<model-number>/
   product.yaml      required: identity, communication and sources
-  model.tm.json     optional: baseline Thing Model
+  model.tm.json     optional: baseline Thing Model, the default one
   model.data.json   optional: simulation data for the Thing Model
+  model.<name>.tm.json    optional: a further Thing Model
+  model.<name>.data.json  optional: simulation data for that one
+  verification.yaml optional: points read on a device (experimental)
   images/NN.webp    optional: product photographs listed in product.yaml
   images/NN.svg     optional: illustrations listed in product.yaml
   documents/*.pdf   optional: PDFs cleared for redistribution, listed in product.yaml
@@ -230,6 +233,25 @@ change.
 product IDs and the names of common readings keep their meaning and are never
 removed. New ones may be added, and old ones marked as deprecated.
 
+### Reading tags
+
+A tag in the standard field `@type` of a property marks the point that holds a
+common reading, such as `"@type": "modpoll:reading/voltage/l1-n"`. A channel or
+tariff number takes the place of `<n>`, without leading zeros, as in
+`modpoll:reading/analog-input/channel-0`. The check refuses:
+
+- a `modpoll:` value that is not `modpoll:reading/` and a reading of
+  `readings.yaml`, or two such tags on one point;
+- a reading that is neither on the list of the product's category nor a
+  variant of an entry there;
+- a reading used twice in one Thing Model;
+- a `unit` that the dictionary does not give for the reading; a reading
+  without units takes a point without `unit`;
+- a variant next to its listed reading, such as a tariff next to the total;
+- `sum` or `unstated` next to `import` or `export` of the same energy.
+
+Tags of other vocabularies may stand next to a reading tag.
+
 ## Thing Models and simulation
 
 `model.tm.json` is the baseline Thing Model. It follows the
@@ -252,7 +274,27 @@ category and point unit; `uv run scripts/simulation.py <package>` prints it as
 a starting point for `model.data.json`. Readings of real devices, such as a
 Modpoll `--export` snapshot, are instance data and do not belong here.
 
-CI runs four static checks on every Thing Model:
+### Further Thing Models
+
+`model.tm.json` is the default Thing Model. It fits the firmware and settings
+that a new device most probably has. A further one is named
+`model.<name>.tm.json`, and any simulation data for it
+`model.<name>.data.json`; `<name>` is short lower-case kebab-case and says what
+differs, such as `model.firmware-2.tm.json`. Its `description` states the
+firmware or setting it applies to, or for `full` that it extends the default
+one.
+
+- `model.full.tm.json` holds more points than the default one, read in the same
+  way. It is optional, not expected of a new product, and need not list every
+  register.
+- Any other name is added only when a document shows that devices of this exact
+  model number need different addresses or decoding, because of the firmware or
+  a setting. Another language or unit is no reason, and a different model
+  number is a separate product.
+- A further Thing Model needs the default one next to it and passes the same
+  checks. It may have points without a tag.
+
+CI runs four static checks on every Thing Model, each further one included:
 
 - W3C WoT: the Thing Model schema and the additional assertions of
   [Eclipse Thingweb Playground](https://github.com/eclipse-thingweb/playground);
@@ -267,8 +309,54 @@ CI runs four static checks on every Thing Model:
 
 These checks show that a Thing Model is well formed and consistent; they
 cannot catch a wrong address or word order. The catalog runs no simulated
-device: Modpoll and Modsim test their own encoding and decoding. Hardware
-verification records are kept by ModioHub, not in this catalog.
+device: Modpoll and Modsim test their own encoding and decoding.
+
+## Verification records
+
+Verification answers one question: does Modbus communication with a Thing
+Model work on a device? It does not test the functions of the device.
+`verification.yaml` in a product package is optional and holds a list of
+records. Its format is experimental and may change;
+[`schema/verification.schema.json`](schema/verification.schema.json) defines it.
+
+```yaml
+- date: "2026-01-31"
+  firmware: "1.02"
+  evidence: https://example.com/hardware-report
+  points:
+  - { name: V_L1_N, fingerprint: "pf1:<64 hex digits>", confirmed: true, unit: V }
+  - { name: METER_CODE, fingerprint: "pf1:<64 hex digits>", const: 137 }
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `date` | yes | Day of the read, `YYYY-MM-DD` |
+| `firmware` | no | Firmware of the device |
+| `evidence` | yes | Public HTTPS page, see below |
+| `points` | yes | 1 to 32 points that were read |
+| `points[].name` | yes | Property name, for readers only |
+| `points[].fingerprint` | yes | Point fingerprint (`pf1:…`) |
+| `points[].confirmed` | no | `true` when the user compared the value |
+| `points[].unit` | no | With `confirmed`: the unit the value was compared in; left out for a point without one |
+| `points[].const` | no | The constant an identity point was compared with |
+
+A record is made from a report in which every point was read successfully, no
+value was rejected and every identity point matched. A result belongs to the
+fingerprint, so Thing Models of one product share the result of every point
+they read in the same way. The check refuses a malformed record. It mentions a
+lapsed entry without failing: no Thing Model has the fingerprint any more, or
+the constant changed, or the unit of a confirmed value changed, which leaves
+the point as read.
+
+`evidence` is a public page with the report, the model number on the device's
+nameplate, and what each confirmed value was compared with. Device addresses,
+serial numbers and measured values do not belong in the record. A reviewer
+checks that the nameplate names this product, and that a confirmed value was
+not zero or `false`, because a wrong mapping often gives the same.
+
+**What a record does not prove.** It says nothing about points it does not
+list. Points outside the common readings, and the second and later channels,
+are usually not read: if one of them is mapped wrongly, no report shows it.
 
 ## Checks
 

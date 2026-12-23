@@ -69,6 +69,7 @@ attributes:
   operatingTemperature:
     value:
     - { min: -25, max: 70 }
+    note: "The user guide, PDF page 131, gives −25 to 55 °C for use under NMI 14/2/88."
     sources:
     - { document: datasheet, reference: "PDF page 11, section 12 Specifications, Installation, Operating temperature" }
   energyDirection:

@@ -74,7 +74,7 @@ attributes:
     - { document: datasheet, reference: "PDF page 1, feature list: Bi-directional measurement for kW and kWh" }
   pulseOutputs:
     value: 2
-    note: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output. The 2026 manual lists two and is followed. The 2019 manual names one pulse output, PDF page 3, and shows one pair of pulse terminals, PDF page 11."
+    note: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output; its wiring diagram, PDF page 2, shows one pair of pulse terminals. The 2026 manual lists two and is followed. The 2019 manual names one pulse output, PDF page 3, and shows one pair of pulse terminals, PDF page 11."
     sources:
     - { document: other, reference: "PDF page 9, Pulse output 1 (configurable) and Pulse output 2 (Fixed)" }
     - { document: manual, reference: "PDF page 3, Pulse output, and PDF page 11, Wiring diagram" }

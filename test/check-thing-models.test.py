@@ -13,12 +13,16 @@
 Run: uv run --locked --script test/check-thing-models.test.py
 """
 
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
+import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -155,7 +159,7 @@ class Package(unittest.TestCase):
             package = Path(directory)
             (package / "model.tm.json").write_text(json.dumps(thing_model))
             (package / "model.data.json").write_text(json.dumps(document))
-            return checks.check(package, presets={})
+            return checks.check(package / "model.tm.json", presets={})
 
     def test_a_good_package_passes(self):
         self.assertEqual(self.check(model(a=point(0)), data(a=1)), "model.data.json")
@@ -173,6 +177,57 @@ class Package(unittest.TestCase):
     def test_data_for_an_unknown_point_fails(self):
         with self.assertRaises(ValueError):
             self.check(model(a=point(0)), data(a=1, b=2))
+
+
+class FurtherModels(unittest.TestCase):
+    """Every Thing Model of a package is checked, with its own data or the presets, and messages name the file."""
+
+    presets = {"default": [{"type": "integer", "value": 1}]}
+
+    def package(self, directory, files):
+        package = Path(directory) / "products" / "acme" / "meter"
+        package.mkdir(parents=True)
+        (package / "product.yaml").write_text("category: three-phase-meter\n")
+        for name, content in files.items():
+            (package / name).write_text(content if isinstance(content, str) else json.dumps(content))
+        return package
+
+    def run_checks(self, files, presets=None):
+        with TemporaryDirectory() as directory, patch.object(checks, "ROOT", Path(directory)):
+            self.package(directory, files)
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err), patch.object(checks, "load_presets", lambda: presets or self.presets), patch.object(sys, "argv", ["check"]):
+                status = checks.main()
+            return status, out.getvalue(), err.getvalue()
+
+    def test_each_file_has_its_own_data_or_preset_values(self):
+        status, out, _ = self.run_checks({"model.tm.json": model(a=point(0)), "model.data.json": data(a=1),
+                                          "model.full.tm.json": model(a=point(0), b=point(1))})
+        self.assertEqual(status, 0)
+        self.assertIn("acme/meter/model.tm.json: profile, consistency, model.data.json", out)
+        self.assertIn("acme/meter/model.full.tm.json: profile, consistency, three-phase-meter preset", out)
+
+    def test_a_problem_names_the_further_file_and_its_data(self):
+        status, _, err = self.run_checks({"model.tm.json": model(a=point(0)), "model.data.json": data(a=1),
+                                          "model.full.tm.json": model(a=point(0), b=point(1)),
+                                          "model.full.data.json": data(a=1)})
+        self.assertEqual(status, 1)
+        self.assertIn("acme/meter/model.full.tm.json: model.full.data.json: no simulation value for b", err)
+        self.assertNotIn("meter/model.tm.json:", err)
+
+    def test_preset_values_are_checked_on_a_further_file(self):
+        status, _, err = self.run_checks({"model.tm.json": model(a=point(0)), "model.data.json": data(a=1),
+                                          "model.full.tm.json": model(a=point(0) | {"maximum": 5, "enum": [0]})})
+        self.assertEqual(status, 1)
+        self.assertIn("model.full.tm.json: three-phase-meter preset: a: 1 is not one of [0]", err)
+
+    def test_the_simulation_script_takes_a_package_or_a_file(self):
+        with TemporaryDirectory() as directory:
+            package = self.package(directory, {"model.tm.json": model(a=point(0)), "model.full.tm.json": model(b=point(0))})
+            for argument, name in ((package, "a"), (package / "model.full.tm.json", "b")):
+                result = subprocess.run([sys.executable, str(SCRIPTS / "simulation.py"), str(argument)],
+                                        capture_output=True, text=True, check=True)
+                self.assertEqual(list(json.loads(result.stdout)["initial"]), [name])
 
 
 if __name__ == "__main__":

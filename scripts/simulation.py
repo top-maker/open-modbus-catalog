@@ -5,13 +5,13 @@
 """Simulation values for catalog Thing Models.
 
 `preset_data` builds static simulation data (initial values only) from
-simulation-presets.yaml for a package without model.data.json. Scaled values are the raw integer times the multiplier as Modpoll computes it,
+simulation-presets.yaml for a Thing Model without a data file. Scaled values are the raw integer times the multiplier as Modpoll computes it,
 which Modsim serves exactly and Modpoll reads back unchanged.
 
-Run it on a package to print the preset simulation data, for example to start
-a model.data.json:
+Run it on a package, or on one of its Thing Models, to print the preset
+simulation data, for example to start a model.data.json:
 
-    uv run scripts/simulation.py <package directory>
+    uv run scripts/simulation.py <package directory or model[.<name>].tm.json>
 """
 
 import json
@@ -112,9 +112,10 @@ def preset_data(thing_model, category, presets=None):
 
 
 def main():
-    package = Path(sys.argv[1])
-    product = yaml.safe_load((package / "product.yaml").read_text(encoding="utf-8"))
-    thing_model = json.loads((package / "model.tm.json").read_text(encoding="utf-8"))
+    path = Path(sys.argv[1])
+    model_file = path / "model.tm.json" if path.is_dir() else path
+    product = yaml.safe_load((model_file.parent / "product.yaml").read_text(encoding="utf-8"))
+    thing_model = json.loads(model_file.read_text(encoding="utf-8"))
     print(json.dumps(preset_data(thing_model, product["category"]), indent=2, ensure_ascii=False))
 
 

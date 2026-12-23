@@ -10,15 +10,15 @@
 # ///
 """Static checks of catalog Thing Models and their simulation data.
 
-For each package with model.tm.json:
+For each Thing Model, the default model.tm.json and any model.<name>.tm.json:
 
 - profile: the TM schema and the modpoll-wot executable profile, which also
   checks that each raw type's width matches its register count;
 - consistency: no two points share registers or bits unless they are
   identical aliases or different bits of one register, and each declared
   minimum and maximum fits the raw type after the multiplier;
-- data: every readable point gets a value from model.data.json, or from
-  simulation-presets.yaml for the product's category, and every value fits
+- data: every readable point gets a value from the file's own model.data.json
+  or model.<name>.data.json, or from simulation-presets.yaml for the product's category, and every value fits
   its point's type, range and multiplier.
 
 W3C WoT validation with Eclipse Thingweb Playground is scripts/check-wot.mjs.
@@ -187,23 +187,28 @@ def check_data(thing_model, data):
     return problems
 
 
-def simulation_data(package, thing_model, presets):
-    authored = package / "model.data.json"
+def thing_models(package):
+    """The Thing Models of a package; catalog validation checks their names."""
+    return sorted(package.glob("model*.tm.json"))
+
+
+def simulation_data(model_file, thing_model, presets):
+    authored = model_file.with_name(model_file.name.removesuffix(".tm.json") + ".data.json")
     if authored.exists():
         document = json.loads(authored.read_text(encoding="utf-8"))
-        return load_simulation_data(document, properties=thing_model["properties"].keys()).data, "model.data.json"
-    category = yaml.safe_load((package / "product.yaml").read_text(encoding="utf-8"))["category"]
+        return load_simulation_data(document, properties=thing_model["properties"].keys()).data, authored.name
+    category = yaml.safe_load((model_file.parent / "product.yaml").read_text(encoding="utf-8"))["category"]
     return preset_data(thing_model, category, presets), f"{category} preset"
 
 
-def check(package, presets):
-    """Run the static checks on a package and return the data's origin; raises ValueError on a failure."""
-    text = (package / "model.tm.json").read_text(encoding="utf-8")
+def check(model_file, presets):
+    """Run the static checks on a Thing Model and return the data's origin; raises ValueError on a failure."""
+    text = model_file.read_text(encoding="utf-8")
     thing_model = json.loads(text)
     validate_standard(thing_model, kind="tm")
     loads_model(text, kind="tm")
     problems = check_overlaps(thing_model) + check_ranges(thing_model)
-    data, origin = simulation_data(package, thing_model, presets)
+    data, origin = simulation_data(model_file, thing_model, presets)
     problems += [f"{origin}: {problem}" for problem in check_data(thing_model, data)]
     if problems:
         raise CheckError("\n  ".join(problems))
@@ -220,7 +225,7 @@ def packages_to_check(changed_since):
     A change to a shared input (the checks, presets or workflow) selects all.
     """
     packages = [record.parent for record in sorted(ROOT.glob("products/*/*/product.yaml"))
-                if (record.parent / "model.tm.json").exists()]
+                if thing_models(record.parent)]
     if not changed_since:
         return packages
     changed = subprocess.run(
@@ -245,12 +250,13 @@ def main():
         return 0
     failed = False
     for package in packages:
-        label = package.relative_to(ROOT / "products").as_posix()
-        try:
-            print(f"✓ {label}: profile, consistency, {check(package, presets)}")
-        except ValueError as error:  # CheckError, and modpoll-wot's DataError and AcquisitionError
-            failed = True
-            print(f"✗ {label}: {error}", file=sys.stderr)
+        for model_file in thing_models(package):
+            label = model_file.relative_to(ROOT / "products").as_posix()
+            try:
+                print(f"✓ {label}: profile, consistency, {check(model_file, presets)}")
+            except ValueError as error:  # CheckError, and modpoll-wot's DataError and AcquisitionError
+                failed = True
+                print(f"✗ {label}: {error}", file=sys.stderr)
     return 1 if failed else 0
 
 

@@ -2,10 +2,10 @@
 
 modelNumber: iEM3255
 category: three-phase-meter
-description: 3-phase CT-connected energy meter, MID/MIR, multi-tariff, pulse and digital I/O, RS-485 Modbus RTU.
+description: 3-phase CT-connected energy meter, MID/MIR, multi-tariff, digital input and output, RS-485 Modbus RTU.
 translations:
   zh-CN:
-    description: 三相互感器接入电能表，通过 MID/MIR 认证，额定电流 1 A 或 5 A，支持多费率，带脉冲输出和数字量输入输出，RS-485 接口支持 Modbus RTU，波特率 9600 至 38400。
+    description: 三相互感器接入电能表，通过 MID/MIR 认证，额定电流 1 A 或 5 A，支持多费率，带数字量输入和可编程数字量输出（可发电能脉冲），RS-485 接口支持 Modbus RTU，波特率 9600 至 38400。
 specs:
 - label: Wiring
   value: 3-phase 4-wire, 3-phase 3-wire (delta) or 1-phase 4-wire

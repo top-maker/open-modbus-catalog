@@ -19,6 +19,69 @@ specs:
   value: −40 °C to +70 °C
 - label: Dimensions
   value: 72 × 100 × 66 mm (W × H × D), 4 modules, DIN rail
+attributes:
+  wiring:
+    value: [1P2W, 3P4W]
+    choice: configurable
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Wiring Configuration and Ordering Options table, SDM72D-M row" }
+    - { document: other, reference: "PDF page 20, System type setting" }
+  currentConnection:
+    value: [direct]
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Conformity References, Current input: Direct connect" }
+  ratedVoltage:
+    value:
+    - { ln: 230, ll: 400 }
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Specification table, Nominal voltage(Un)" }
+  ratedCurrent:
+    value:
+    - { reference: 10, max: 100 }
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Specification table, Basic current (Ib) and Maximum rated current (Imax)" }
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM72D-M row: 0.5~10(100)A" }
+  modbusAvailability:
+    value: standard
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Modbus table" }
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM72D-M row" }
+  accuracyClass:
+    value: ["1", "B"]
+    note: "Class 1 and class B (EN 50470-3:2022) hold together."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Performance criteria table, Accuracy class and International standard" }
+    - { document: other, reference: "PDF page 8, Specifications table, Active Energy" }
+  mounting:
+    value: [din-rail]
+    sources:
+    - { document: datasheet, reference: "PDF page 1, introduction: housed for DIN rail mounting" }
+  dimensions:
+    value: { width: 72, height: 100, depth: 66 }
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Dimension Drawing, Height, Width and Depth" }
+  operatingTemperature:
+    value:
+    - { min: -40, max: 70 }
+    note: "The 2026 manual agrees. The 2019 manual, PDF page 3, is recorded as stating −25 to 55 °C; the datasheet is followed. That copy is no longer published and was not read again."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Performance criteria table, Operating temperature" }
+    - { document: other, reference: "PDF page 9, Operating Temperature" }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: datasheet, reference: "PDF page 1, feature list: Bi-directional measurement for kW and kWh" }
+  pulseOutputs:
+    value: 2
+    note: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output. The 2026 manual lists two and is followed."
+    sources:
+    - { document: other, reference: "PDF page 9, Pulse output 1 (configurable) and Pulse output 2 (Fixed)" }
+  digitalInputs:
+    unknown: "The datasheet and the manuals read for this record name no digital input"
+  digitalOutputs:
+    unknown: "The datasheet and the manuals read for this record name no digital output besides pulse outputs"
+  monitoring:
+    unknown: "The datasheet and the 2026 manual state no demand, harmonics or events function for this model; the datasheet names maximum demand only for the SDM72D-M-2T, another model. The 2019 manual is no longer published and was not read again"
 communication:
   protocols:
   - modbus-rtu
@@ -39,6 +102,7 @@ documents:
   retrievedAt: '2026-11-13'
 - type: other
   title: Eastron SDM72D-M User Manual V1.1, 2026
+  edition: 2026 V1.1
   url: 'https://www.eastrongroup.com/eastrongroup/2026/04/17/EastronSDM72D-MUsermanualV11.pdf'
   reference: 'Section 2.1 interface table, printed page 6 (PDF page 9); sections 2.2 Dimensions and 2.4 Wiring Diagram, printed pages 7–8 (PDF pages 10–11); setup menu table, printed page 16 (PDF page 19). Contains no Modbus register map'
   sha256: 31b249bdc65c953145d237ee7c80d4accaa34f25d2c72dfb7fa5b5a4c405cbab

@@ -19,6 +19,73 @@ specs:
   value: RS-485 Modbus RTU, 2400–38400 bps, address 1–247
 - label: Dimensions
   value: 72 × 100 × 66 mm (W × H × D), 4 modules, DIN rail
+attributes:
+  wiring:
+    value: [1P2W, 3P3W, 3P4W]
+    choice: configurable
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM630-Modbus row" }
+    - { document: manual, reference: "PDF page 11, Supply System set-up" }
+  currentConnection:
+    value: [direct]
+    sources:
+    - { document: datasheet, reference: "PDF page 1, feature list: Three phase 100A direct fed" }
+  ratedVoltage:
+    value:
+    - { ln: 230, ll: 400 }
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Specification table, Nominal voltage(Un)" }
+  ratedCurrent:
+    value:
+    - { reference: 10, max: 100 }
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Specification table, Basic current (Ib) and Maximum rated current (Imax)" }
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM630-Modbus row: 0.5~10(100)A" }
+  modbusAvailability:
+    value: standard
+    note: "The datasheet covers a series; its M-Bus and pulse versions are other models."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Modbus table" }
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM630-Modbus row" }
+  accuracyClass:
+    value: ["1", "B"]
+    note: "Class 1 (IEC 62053-21) and class B (EN50470-1/3) hold together."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Performance criteria table, Accuracy class and International standard" }
+    - { document: manual, reference: "PDF page 18, Accuracy, Active energy" }
+  mounting:
+    value: [din-rail]
+    sources:
+    - { document: datasheet, reference: "PDF page 1, introduction: housed for DIN rail mounting" }
+  dimensions:
+    value: { width: 72, height: 100, depth: 66 }
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Dimension Drawing, Height, Width and Depth" }
+  operatingTemperature:
+    value:
+    - { min: -25, max: 55 }
+    - { min: -40, max: 70 }
+    choice: ordered
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Performance criteria table, Operating temperature: -40 to 70 optional" }
+    - { document: manual, reference: "PDF page 19, Environment table, Operating temperature" }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: datasheet, reference: "PDF page 1, feature list: Bi-directional measurement for kW and kWh" }
+  pulseOutputs:
+    value: 2
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Pulse output table, Pulse outputs" }
+  digitalInputs:
+    unknown: "The datasheet, PDF page 1, mentions \"2 digital inputs\" for the series; the Ordering Options table on PDF page 2 lists them only for the SDM630M-DI, another model"
+  digitalOutputs:
+    unknown: "The datasheet and the manual name no digital output besides the pulse outputs, which are counted in pulseOutputs"
+  monitoring:
+    value: [demand, harmonics]
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM630-Modbus row: THD, Max.DMD" }
+    - { document: manual, reference: "PDF page 2, Unit Characteristics: maximum demand and total harmonic distortion" }
 communication:
   protocols:
   - modbus-rtu
@@ -31,8 +98,9 @@ documents:
   retrievedAt: '2026-11-14'
 - type: manual
   title: Eastron SDM630-Modbus V2 User Manual V1.4 (file of 2023)
+  edition: 2023 V1.5
   url: https://www.eastrongroup.com/eastrongroup/2024/12/25/eastronsdm630modbusv2usermanual2023v1.5.pdf
-  reference: 'Pages 14-16: RS485 communication set-up menu. Pages 17-19: measured parameters and specifications. Page 20: dimensions and wiring guide. The manual has no Modbus register table'
+  reference: 'Pages 14-16: RS485 communication set-up menu. Pages 17-19: measured parameters and specifications. Page 20: dimensions and wiring guide. The manual has no Modbus register table. The cover prints 2023 V1.5 and the page header V1.4'
   sha256: 074a81469108507d5dfd3e58467bec152dcf1e2f0835022e7e39d5631e385d55
   retrievedAt: '2026-11-14'
 images:

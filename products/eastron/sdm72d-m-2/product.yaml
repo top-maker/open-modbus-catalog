@@ -21,6 +21,66 @@ specs:
   value: −40 °C to +70 °C
 - label: Dimensions
   value: 72 × 100 × 66 mm (W × H × D), 4 modules, DIN rail
+attributes:
+  wiring:
+    value: [1P2W, 3P4W]
+    choice: configurable
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Wiring Configuration and Ordering Options table, SDM72D-M-2 row" }
+    - { document: manual, reference: "PDF page 9, set-up mode table, System" }
+  currentConnection:
+    value: [direct]
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Conformity References, Current input: Direct connect" }
+  ratedVoltage:
+    value:
+    - { ln: 230, ll: 400 }
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Specification table, Nominal voltage(Un)" }
+  ratedCurrent:
+    value:
+    - { reference: 10, max: 100 }
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Specification table, Basic current (Ib) and Maximum rated current (Imax)" }
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM72D-M-2 row: 0.5~10(100)A" }
+  modbusAvailability:
+    value: standard
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Modbus table" }
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM72D-M-2 row" }
+  accuracyClass:
+    value: ["1", "B"]
+    note: "Class 1 and class B (EN 50470-3:2022) hold together. The manual, PDF page 2, gives class 1 for non-MID and class B for MID versions."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Performance criteria table, Accuracy class and International standard" }
+    - { document: manual, reference: "PDF page 2, General Specifications, Active energy" }
+  mounting:
+    value: [din-rail]
+    sources:
+    - { document: datasheet, reference: "PDF page 1, introduction: housed for DIN rail mounting" }
+  dimensions:
+    value: { width: 72, height: 100, depth: 66 }
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Dimension Drawing, Height, Width and Depth" }
+  operatingTemperature:
+    value:
+    - { min: -40, max: 70 }
+    note: "The manual, PDF page 3, states −25 to 55 °C by default and −40 to 70 °C as optional; the datasheet is followed."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, Performance criteria table, Operating temperature" }
+    - { document: manual, reference: "PDF page 3, Environment, Operating temperature" }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: datasheet, reference: "PDF page 1, feature list: Bi-directional measurement for kW and kWh" }
+  pulseOutputs:
+    unknown: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output; the manual, PDF page 3, mentions a pulse output for active energy. Neither gives a clear count"
+  digitalInputs:
+    unknown: "The datasheet and the manuals read for this record name no digital input"
+  digitalOutputs:
+    unknown: "The datasheet and the manuals read for this record name no digital output besides pulse outputs"
+  monitoring:
+    unknown: "The datasheet and the manual state no demand, harmonics or events function for this model; the datasheet names maximum demand only for the SDM72D-M-2T, another model"
 communication:
   protocols:
   - modbus-rtu
@@ -41,6 +101,7 @@ documents:
   retrievedAt: '2026-11-13'
 - type: manual
   title: Eastron SDM72D-M-2 User Manual V1.1.1, 2023
+  edition: V1.1.1 2023
   url: 'https://xn--stromzhler-v5a.eu/media/5f/b6/aa/1696582672/sdm72dm-v2.pdf'
   reference: 'Part 3 Modbus Protocol, pages 13–17: Input Registers and Holding Registers tables, example start addresses and the 30-parameter request limit. Set-up mode table, page 9; wiring diagram, page 11; dimensions, page 12. Eastron manual in the edition issued for its distributor B+G e-tech and published on the distributor''s site; the manufacturer''s download center lists no SDM72D-M-2 manual with this register map'
   sha256: c922d2640745c2cdf2196a4e847eb7c2b46000f6628232a11b8418b631d77816

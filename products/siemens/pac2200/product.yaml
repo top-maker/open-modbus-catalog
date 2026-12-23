@@ -35,8 +35,10 @@ attributes:
     - { document: manual, reference: 'PDF page 15, Performance features, 5 A device and 65 A device' }
   ratedVoltage:
     value:
-    - { ln: { min: 100, max: 230 }, ll: { min: 173, max: 400 } }
-    note: 'The table prints 100/173 V and 230/400 V. PDF page 20 also says the device can measure up to 277 V L-N and 480 V L-L on UL networks.'
+    - { ln: 100, ll: 173 }
+    - { ln: 230, ll: 400 }
+    choice: unstated
+    note: 'The table prints both values without saying how they are chosen. PDF page 20 also says the device can measure up to 277 V L-N and 480 V L-L on UL networks.'
     sources:
     - { document: manual, reference: 'PDF page 91, Measuring inputs for voltage table, Voltage Un (L-N / L-L)' }
     - { document: manual, reference: 'PDF page 20, Voltage measurement: rated voltages up to 230 V / 400 V' }

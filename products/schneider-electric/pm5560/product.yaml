@@ -111,14 +111,14 @@ documents:
   title: PowerLogic PM5500/PM5600/PM5700 series user guide HRB1684301-18
   edition: 'HRB1684301-18, 12/2025'
   url: https://download.se.com/files?p_enDocType=User+guide&p_File_Name=HRB1684301-18.pdf&p_Doc_Ref=HRB1684301
-  reference: Features and compliance, PDF pages 18-20; Device specifications, PDF page 237 (accuracy, voltage inputs, control power)
+  reference: Features and compliance, PDF pages 18-20; Device specifications, PDF pages 237-239 (accuracy, voltage inputs, control power)
   sha256: 5fc9be72ef9787001b38ea9fd41b6b52c77f0498acc66a4212f39eac05ce3e79
   retrievedAt: '2026-11-14'
 - type: other
   title: PowerLogic PM5560 / PM5580 / PM5650 instruction sheet GDE41422-05
   edition: 'GDE41422-05, 08/2023'
   url: https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=GDE41422-05.pdf&p_Doc_Ref=GDE41422
-  reference: 'Section 3 Dimensions, PDF page 2: 96 x 96 mm front, 91.5 mm and 77 mm body dimensions, 112 mm depth'
+  reference: 'Section 3 Dimensions, PDF page 2: 96 x 96 mm front, 91.5 mm and 77 mm body dimensions, 90 mm depth, 112 mm width over the mounting clips'
   sha256: 1ed0810445f297b3d79a747cd26170d8f1c190f3cdc8934e3ece4fcff0ef5888
   retrievedAt: '2026-11-14'
 images:

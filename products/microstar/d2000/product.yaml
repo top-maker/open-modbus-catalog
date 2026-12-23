@@ -19,6 +19,68 @@ specs:
   value: DLMS/COSEM, Modbus and IEC 62056-21 protocols over optical, RS232, RS485, RF and BLE; Modbus is a protocol option
 - label: Dimensions
   value: 198 × 139 × 83.5 mm (H × W × D)
+attributes:
+  wiring:
+    value: [2P3W]
+    note: "A 2-phase 3-wire supply at 120/240 V is commonly the same installation as 1-phase 3-wire; the datasheet does not say so, so it is not recorded as 1P3W. Page 2 of this datasheet is headed \"C2000\"; its specifications differ from the C2000 datasheet and fit the product on page 1, so they are read as those of this model."
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, ELECTRICAL, Measurement Modes" }
+  currentConnection:
+    value: [direct]
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, ELECTRICAL, Connection Type" }
+  ratedVoltage:
+    value:
+    - { ln: 120, ll: 208 }
+    - { ln: 120, ll: 240 }
+    choice: unstated
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, ELECTRICAL, Rated Voltage" }
+  ratedCurrent:
+    value:
+    - { reference: 5, max: 60 }
+    - { reference: 5, max: 100 }
+    - { reference: 10, max: 100 }
+    choice: unstated
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, ELECTRICAL, Rated Current" }
+  modbusAvailability:
+    value: ordering-option
+    note: "The datasheet lists MODBUS under communication options and RS485 under the options, and also names MODBUS support among the features; the careful reading is recorded."
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, COMMUNICATION OPTIONS, Communication Protocol" }
+    - { document: datasheet, reference: "PDF page 1, FEATURES: supports DLMS, MODBUS or IEC 62056-21; OPTIONS: local communication options, RS485" }
+  accuracyClass:
+    value: ["1", "0.5"]
+    choice: unstated
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, ELECTRICAL, Accuracy Class" }
+  mounting:
+    unknown: "The datasheet states no mounting method"
+  dimensions:
+    value: { width: 139, height: 198, depth: 83.5 }
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, MECHANICAL, Dimensions, and the outline dimension drawing" }
+  operatingTemperature:
+    value:
+    - { min: -25, max: 70 }
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, ENVIRONMENT, Working Temp." }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, MEASUREMENT & INSTRUMENT, Energy" }
+  pulseOutputs:
+    unknown: "The datasheet, PDF page 2, Input & Output table, lists \"Test Pulse Output 400 - 4000 imp/kWh\" next to \"LED Pulse Output\", with no count and no statement that it is a terminal for customer use"
+  digitalInputs:
+    unknown: "The datasheet states no number of digital inputs"
+  digitalOutputs:
+    unknown: "The datasheet states no number of digital outputs"
+  monitoring:
+    value: [demand, events]
+    sources:
+    - { document: datasheet, reference: "PDF page 1, FEATURES: maximum demand registration and event logs of power quality or tampering events" }
+    - { document: datasheet, reference: "PDF page 2, Technical Specifications table, Maximum Demand and EVENT REGISTRATION" }
 communication:
   protocols:
   - modbus-rtu

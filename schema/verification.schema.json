@@ -34,7 +34,9 @@
         "fingerprint": { "type": "string", "pattern": "^pf1:[0-9a-f]{64}$" },
         "confirmed": { "const": true },
         "unit": { "$ref": "#/$defs/label" },
-        "const": { "type": ["string", "number", "boolean", "array"] }
+        "const": {
+          "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }, { "type": "array" }]
+        }
       },
       "dependentRequired": { "unit": ["confirmed"] }
     }

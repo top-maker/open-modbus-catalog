@@ -235,6 +235,9 @@ export function validateCatalog(root, files = listFiles(root)) {
       if (name !== 'monitoring' && Array.isArray(value) && value.length > 1 && [choice, condition, note].every(part => part === undefined)) {
         fail(path, `${where}: several values need choice, condition or note`);
       }
+      if (name === 'dimensions' && value && note === undefined && ['width', 'height', 'depth'].some(part => value[part] === undefined)) {
+        fail(path, `${where}: a missing part needs a note`);
+      }
       checkRanges(value, path, `${where}/value`);
       // A source names a document by its type, or by its title when several share that type.
       sources.forEach(({ document }, index) => {
@@ -252,6 +255,7 @@ export function validateCatalog(root, files = listFiles(root)) {
   function checkRanges(value, path, where) {
     if (!value || typeof value !== 'object') return;
     if (value.min >= value.max) fail(path, `${where}: min must be below max`);
+    if (value.reference > value.max) fail(path, `${where}: reference must not be above max`);
     for (const [key, item] of Object.entries(value)) checkRanges(item, path, `${where}/${key}`);
   }
 
@@ -285,10 +289,18 @@ export function validateCatalog(root, files = listFiles(root)) {
       }
     }
     // Readings that must not stand together in one Thing Model.
+    const places = new Map(); // listed reading -> the variant that takes its place
     for (const [name, point] of used) {
       const where = `properties/${point}/@type`;
       const { variantOf } = readings[readingKey(name, readings)];
       if (used.has(variantOf)) fail(path, `${where}: ${name} is a variant next to its listed reading ${variantOf} (${used.get(variantOf)})`);
+      if (variantOf) {
+        // The tariffs of one reading take its place together.
+        const variant = readingKey(name, readings);
+        const other = places.get(variantOf);
+        if (other && other !== variant) fail(path, `${where}: ${name} takes the place of ${variantOf}, as ${other} does`);
+        else places.set(variantOf, variant);
+      }
       const [quantity, direction] = name.split('/');
       if (direction !== 'sum' && direction !== 'unstated') continue;
       const single = [...used.keys()].find(other => other.startsWith(`${quantity}/import/`) || other.startsWith(`${quantity}/export/`));

@@ -220,6 +220,14 @@ describe('rejects bad meter attributes', () => {
     refused({ wiring: known(['1P2W', '3P4W'], { choice: 'ordered', condition: 'By version.' }) }, new RegExp(`${at('/wiring')}: has choice and condition`));
   });
 
+  it('dimensions without a part and without a note', () => {
+    refused({ dimensions: known({ width: 96, height: 96 }) }, new RegExp(`${at('/dimensions')}: a missing part needs a note`));
+  });
+
+  it('a rated current whose reference is above its maximum', () => {
+    refused({ ratedCurrent: known([{ reference: 100, max: 10 }]) }, new RegExp(`${at('/ratedCurrent/value/0')}: reference must not be above max`));
+  });
+
   it('min that is not below max', () => {
     refused({ operatingTemperature: known([{ min: 55, max: 55 }]) }, new RegExp(`${at('/operatingTemperature/value/0')}: min must be below max`));
     refused({ ratedVoltage: known([{ ll: { min: 415, max: 100 } }]) }, new RegExp(`${at('/ratedVoltage/value/0/ll')}: min must be below max`));
@@ -450,6 +458,16 @@ describe('rejects reading tags', () => {
     it(`${first} next to ${second}`, () => {
       const points = { A: tagged(`reactive-energy/${first}`, 'varh'), B: tagged(`reactive-energy/${second}`, 'varh') };
       assert.match(modelProblems(points), at('A', `@type: reactive-energy/${first} stands next to reactive-energy/${second} \\(B\\)`));
+    });
+  }
+
+  for (const [first, second, listed, unit] of [
+    ['voltage/l1-l2', 'voltage/l1-unstated', 'voltage/l1-n', 'V'],
+    ['active-energy/sum/total', 'active-energy/unstated/total', 'active-energy/import/total', 'kWh'],
+  ]) {
+    it(`two variants of ${listed}`, () => {
+      assert.match(modelProblems({ A: tagged(first, unit), B: tagged(second, unit) }),
+        at('B', `@type: ${second} takes the place of ${listed}, as ${first} does`));
     });
   }
 

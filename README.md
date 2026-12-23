@@ -184,7 +184,7 @@ documents:
 
 - The `specs` entry is what people see; the `documents` entry gives the link.
   Its `title` has the date of the notice, and `retrievedAt`, required in this
-  case, the day it was read.
+  case, the day it was read. Reviewers check this.
 - Only a statement by the manufacturer counts. A distributor's "discontinued",
   an old document, a missing page or a newer model number does not.
 - Without such a statement the record says nothing: not "active", "unknown" or
@@ -218,8 +218,9 @@ A user may ignore the list and define points freely.
 English and Chinese name, meaning and units. `<n>` stands for a channel or
 tariff number. `variantOf` names the listed reading whose place a variant
 takes: a variant is used only when the model has no point for the listed
-reading, and then counts as that reading. A comparison still shows which
-variant it is.
+reading, and then counts as that reading. Two different variants never take the
+place of one listed reading together; several tariffs do. A comparison still
+shows which variant it is.
 
 **Adding a category.** Reuse a category when it fits. A category is separate
 only when its usual combination of readings differs; a different number of
@@ -248,6 +249,7 @@ tariff number takes the place of `<n>`, without leading zeros, as in
 - a `unit` that the dictionary does not give for the reading; a reading
   without units takes a point without `unit`;
 - a variant next to its listed reading, such as a tariff next to the total;
+- two different variants of one listed reading;
 - `sum` or `unstated` next to `import` or `export` of the same energy.
 
 Tags of other vocabularies may stand next to a reading tag.

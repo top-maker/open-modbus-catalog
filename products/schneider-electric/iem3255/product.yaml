@@ -19,6 +19,79 @@ specs:
   value: RS-485 Modbus RTU, 9600, 19200 or 38400 baud, address 1–247
 - label: Dimensions
   value: 90 × 101.5 mm (W × H) front, version with communications
+attributes:
+  wiring:
+    value: [1P2W, 1P3W, 1P4W, 3P3W, 3P4W]
+    choice: configurable
+    note: "The sheet's specifications section, PDF page 11, names only wye, delta and 1PH4W inputs; the wiring diagrams of the sheet and the set-up table of the user guide name more modes and are followed."
+    sources:
+    - { document: datasheet, reference: "PDF page 5, wiring diagrams 1PH, 3PH3W and 3PH4W, iEM3255 ticked" }
+    - { document: manual, reference: "PDF page 29, Power system wiring: iEM3200 series" }
+    - { document: manual, reference: "PDF page 53, set-up table, Wiring, Type" }
+  currentConnection:
+    value: [transformer]
+    sources:
+    - { document: manual, reference: "PDF page 16, iEM3200 series table, Measurement inputs through CTs (1 A, 5 A)" }
+  ratedVoltage:
+    value:
+    - { ln: { min: 100, max: 277 }, ll: { min: 173, max: 480 } }
+    sources:
+    - { document: datasheet, reference: "PDF page 11, section 12 Specifications, Voltage inputs" }
+  ratedCurrent:
+    value:
+    - { reference: 1, max: 6 }
+    - { reference: 5, max: 6 }
+    choice: configurable
+    note: "No \"reference (max)\" pair is printed for general use: reference is the nominal secondary current and max the upper end of the measuring range. For MID/MIR use the sheet, PDF page 11, prints 1(1.2) A and 5(6) A."
+    sources:
+    - { document: datasheet, reference: "PDF page 11, section 12 Specifications, Current inputs: 1 A or 5 A nominal, measured current 20 mA to 6 A" }
+    - { document: manual, reference: "PDF page 53, set-up table, CT Secondary: 1 or 5" }
+  modbusAvailability:
+    value: standard
+    sources:
+    - { document: manual, reference: "PDF page 55, Modbus communication overview: iEM3255 listed" }
+  accuracyClass:
+    value: ["1", "B", "0.5S", "C"]
+    condition: "Class 1 and B with 1 A transformers, 0.5S and C with 5 A transformers"
+    sources:
+    - { document: datasheet, reference: "PDF page 11, section 12 Specifications, MID/MIR, Accuracy, Active energy" }
+    - { document: manual, reference: "PDF page 16, iEM3200 series table, 1 A and 5 A accuracy class" }
+  mounting:
+    value: [din-rail]
+    sources:
+    - { document: datasheet, reference: "PDF page 3, section 5 Installation, DIN rail drawing" }
+    - { document: manual, reference: "PDF page 17, Width (18 mm module in DIN rail mounting)" }
+  dimensions:
+    value: { width: 90, height: 101.5 }
+    note: "The depth is left out: the dimension drawing prints 69.0, 63.5 and 45 mm without saying which one is the installed depth. 101.5 mm is the height of the version with communications."
+    sources:
+    - { document: datasheet, reference: "PDF page 1, section 2 Dimensions: meters with communications" }
+  operatingTemperature:
+    value:
+    - { min: -25, max: 70 }
+    sources:
+    - { document: datasheet, reference: "PDF page 11, section 12 Specifications, Installation, Operating temperature" }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: manual, reference: "PDF page 16, iEM3200 series table, Four Quadrant Energy measurements" }
+    - { document: manual, reference: "PDF page 18, Four quadrant calculation: imported and exported energy" }
+  pulseOutputs:
+    unknown: "The meter has one digital output that can send energy pulses, user guide PDF page 53; it is counted under digitalOutputs. The sheet has a \"Pulse output\" entry on PDF page 11 and ticks it only for another model on PDF page 3; neither document states a number of pulse outputs for the iEM3255"
+  digitalInputs:
+    value: 1
+    sources:
+    - { document: manual, reference: "PDF page 16, iEM3200 series table, Digital inputs" }
+    - { document: datasheet, reference: "PDF page 3, section 4 Overview, item A, iEM3255" }
+  digitalOutputs:
+    value: 1
+    note: "The output can send energy pulses; it is counted here and not under pulseOutputs."
+    sources:
+    - { document: manual, reference: "PDF page 16, iEM3200 series table, Digital outputs" }
+    - { document: manual, reference: "PDF page 53, set-up table, Digital Output: alarm or energy pulses" }
+    - { document: datasheet, reference: "PDF page 3, section 4 Overview, item B, iEM3255" }
+  monitoring:
+    unknown: "The sheet and the user guide state no demand, harmonics or events function for this model"
 communication:
   protocols:
   - modbus-rtu
@@ -29,12 +102,14 @@ communication:
 documents:
 - type: datasheet
   title: iEM3210 / iEM3215 / iEM3235 / iEM3255 / iEM3265 / iEM3275 installation sheet NHA15801-08 (specifications section)
+  edition: NHA15801-08
   url: https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=NHA15801-08.pdf&p_Doc_Ref=NHA15801
   reference: 'Section 2 Dimensions, PDF page 1: front view and outline of the meters with communications. Section 12 Specifications, PDF page 11: voltage and current inputs, accuracy, digital input and output, pulse output, environment. The sheet is the manufacturer''s multilingual installation sheet and stands in for a datasheet; its specification table is in English'
   sha256: a2a79e44416b5d98c4d3142841403093740c5a519d2260723e0082d7fe5f680a
   retrievedAt: '2026-11-14'
 - type: manual
   title: iEM3100/iEM3200/iEM3300 series user guide DOCA0005EN-16
+  edition: DOCA0005EN-16
   url: https://download.se.com/files?p_enDocType=User+guide&p_File_Name=DOCA0005EN-16.pdf&p_Doc_Ref=DOCA0005EN
   reference: 'Communications using Modbus, PDF pages 55-56 (settings, functions, table format); Modbus register list, PDF pages 62-69: System, Meter Data, Energy and energy by tariff, PF firmware updates. Meter setup, PDF pages 39-41 (factory settings); Communication settings table, PDF pages 53-54'
   sha256: 43f3fc74197f97eb0a7bee08eb39c8927ff2c5b054cf10f3350c6cc2f1e1c301

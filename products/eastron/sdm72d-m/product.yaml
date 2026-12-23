@@ -63,25 +63,27 @@ attributes:
   operatingTemperature:
     value:
     - { min: -40, max: 70 }
-    note: "The 2026 manual agrees. The 2019 manual, PDF page 3, is recorded as stating −25 to 55 °C; the datasheet is followed. That copy is no longer published and was not read again."
+    note: "The 2026 manual agrees. The 2019 manual, PDF page 3, states −25 to 55 °C; the datasheet is followed."
     sources:
     - { document: datasheet, reference: "PDF page 1, Performance criteria table, Operating temperature" }
     - { document: other, reference: "PDF page 9, Operating Temperature" }
+    - { document: manual, reference: "PDF page 3, Environment, Operating temperature" }
   energyDirection:
     value: import-export
     sources:
     - { document: datasheet, reference: "PDF page 1, feature list: Bi-directional measurement for kW and kWh" }
   pulseOutputs:
     value: 2
-    note: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output. The 2026 manual lists two and is followed."
+    note: "The datasheet, PDF page 1, describes one configurable output, Pulse Output 1, and prints a second pulse width without naming a second output. The 2026 manual lists two and is followed. The 2019 manual names one pulse output, PDF page 3, and shows one pair of pulse terminals, PDF page 11."
     sources:
     - { document: other, reference: "PDF page 9, Pulse output 1 (configurable) and Pulse output 2 (Fixed)" }
+    - { document: manual, reference: "PDF page 3, Pulse output, and PDF page 11, Wiring diagram" }
   digitalInputs:
-    unknown: "The datasheet and the manuals read for this record name no digital input"
+    unknown: "The datasheet and both manuals name no digital input; the wiring diagram of the 2019 manual, PDF page 11, shows RS485 and pulse output as the only interfaces"
   digitalOutputs:
-    unknown: "The datasheet and the manuals read for this record name no digital output besides pulse outputs"
+    unknown: "The datasheet and both manuals name no digital output besides pulse outputs; the wiring diagram of the 2019 manual, PDF page 11, shows RS485 and pulse output as the only interfaces"
   monitoring:
-    unknown: "The datasheet and the 2026 manual state no demand, harmonics or events function for this model; the datasheet names maximum demand only for the SDM72D-M-2T, another model. The 2019 manual is no longer published and was not read again"
+    unknown: "The datasheet and both manuals state no demand, harmonics or events function for this model, and the register tables of the 2019 manual, PDF pages 13–16, have no register for one. Its full-screen display test, PDF page 4, shows \"dmd\" and \"THD\" segments, which states no function. The datasheet names maximum demand only for the SDM72D-M-2T, another model"
 communication:
   protocols:
   - modbus-rtu
@@ -109,6 +111,7 @@ documents:
   retrievedAt: '2026-11-13'
 - type: manual
   title: Eastron SDM72D-M User Manual V1.1, 2019, multi-function version
+  edition: V1.1, 2019
   reference: 'Part 3 Modbus Protocol, printed pages 13–16: Input Registers and Holding Registers tables, example start addresses and the 30-parameter request limit. Earlier edition that the manufacturer no longer publishes; copy supplied by a catalog maintainer'
   sha256: fdeb238c671cebab0b6315235714a80573838214ea497794d58fc1ebd22560ef
   retrievedAt: '2026-11-13'

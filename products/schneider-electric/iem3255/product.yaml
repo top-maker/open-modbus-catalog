@@ -77,7 +77,7 @@ attributes:
     - { document: manual, reference: "PDF page 16, iEM3200 series table, Four Quadrant Energy measurements" }
     - { document: manual, reference: "PDF page 18, Four quadrant calculation: imported and exported energy" }
   pulseOutputs:
-    unknown: "The meter has one digital output that can send energy pulses, user guide PDF page 53; it is counted under digitalOutputs. The sheet has a \"Pulse output\" entry on PDF page 11 and ticks it only for another model on PDF page 3; neither document states a number of pulse outputs for the iEM3255"
+    unknown: "The meter has one digital output that can send energy pulses, user guide PDF page 53; it is counted under digitalOutputs. The sheet has a \"Pulse output\" entry on PDF page 11, but its terminal table on PDF page 3 ticks \"D Pulse output\" for the iEM3210 only, and the user guide, PDF page 17, row \"Pulse output only\", shows none for the iEM3255"
   digitalInputs:
     value: 1
     sources:

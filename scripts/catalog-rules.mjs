@@ -55,6 +55,9 @@ const allowedRootFiles = [
 const meterCategories = ['single-phase-meter', 'three-phase-meter'];
 const slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const productPath = new RegExp(`^products/(${slug})/(${slug})/product\\.yaml$`);
+// `model[.<name>].tm.json` and `.data.json`; a further Thing Model has a name.
+const modelFile = /^model(?:\.(.*?))?\.(tm|data)\.json$/;
+const modelName = new RegExp(`^${slug}$`);
 const svgTags = new Set(['svg', 'title', 'desc', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan']);
 const svgAttributes = new Set('xmlns width height viewBox role aria-labelledby id fill stroke stroke-width stroke-linejoin stroke-linecap transform d x y rx ry cx cy r x1 x2 y1 y2 points font-family text-anchor font-size font-weight letter-spacing'.split(' '));
 const maxPhotoBytes = 512 * 1024;
@@ -63,6 +66,13 @@ const imagePath = /^images\/(0[1-9]|[1-9][0-9])\.(svg|webp)$/;
 const colour = /^(none|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/;
 const readingTag = 'modpoll:reading/';
 const ignoredDirectories = new Set(['.git', 'node_modules', '__pycache__']);
+
+/** Whether a catalog file is a Thing Model of a product, the default or a further one. */
+export function isThingModel(path) {
+  const match = /^products\/[^/]+\/[^/]+\/([^/]+)$/.exec(path);
+  const [, name, kind] = (match && modelFile.exec(match[1])) ?? [];
+  return kind === 'tm' && (name === undefined || modelName.test(name));
+}
 
 /** The files of the catalog: Git's view in a checkout, a directory walk otherwise. */
 export function listFiles(root) {
@@ -311,17 +321,32 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
     return value;
   }
 
-  // The baseline Thing Model and its simulation data live at fixed paths next to
-  // product.yaml. The static checks validate the data against modpoll-wot.
-  function checkModel(directory, category, lists) {
-    const modelPath = `${directory}model.tm.json`;
-    const dataPath = `${directory}model.data.json`;
-    if (!files.has(modelPath)) {
-      if (files.has(dataPath)) fail(dataPath, 'simulation data needs model.tm.json');
-      return;
+  // Thing Models and their simulation data live next to product.yaml: the
+  // default one and any further `model.<name>`. The static checks validate the
+  // data against modpoll-wot.
+  function checkModels(directory, category, lists) {
+    const found = [];
+    for (const path of files) {
+      const match = path.startsWith(directory) && modelFile.exec(path.slice(directory.length));
+      if (match) found.push({ path, name: match[1], kind: match[2] });
     }
-    allowedFiles.add(modelPath);
-    if (files.has(dataPath)) allowedFiles.add(dataPath);
+    for (const { path, name, kind } of found) {
+      allowedFiles.add(path);
+      if (name !== undefined && !modelName.test(name)) {
+        fail(path, 'expected model.<name>.tm.json or model.<name>.data.json with a lower-case kebab-case name');
+        continue;
+      }
+      const stem = `${directory}model${name === undefined ? '' : `.${name}`}`;
+      if (kind === 'data') {
+        if (!files.has(`${stem}.tm.json`)) fail(path, `simulation data needs ${stem.slice(directory.length)}.tm.json`);
+        continue;
+      }
+      if (name !== undefined && !files.has(`${directory}model.tm.json`)) fail(path, 'a further Thing Model needs model.tm.json');
+      guard(path, () => checkModel(path, `${stem}.data.json`, category, lists));
+    }
+  }
+
+  function checkModel(modelPath, dataPath, category, lists) {
     const model = readJsonObject(modelPath);
     if (!model) return;
     if (model['@type'] !== 'tm:ThingModel' || !model.properties || typeof model.properties !== 'object') {
@@ -391,7 +416,7 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
       if (!documentUrls.has(image.source.url)) fail(path, `image ${image.path} source is not one of the documents`);
       guard(asset, () => checkIllustration(asset));
     }
-    checkModel(directory, product.category, lists);
+    checkModels(directory, product.category, lists);
     count++;
   }
 

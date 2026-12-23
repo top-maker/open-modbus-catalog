@@ -1,11 +1,12 @@
 // The validator is the gate for safety and traceability, so each rule is shown
 // to reject the bad data it exists for, not only to accept good data.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse, stringify } from 'yaml';
 import { listFiles, validateCatalog } from '../scripts/catalog-rules.mjs';
 
@@ -456,6 +457,55 @@ describe('rejects reading tags', () => {
     const { root } = meterModel({ A: tagged('current/l1', 'A'), CODE: { const: 7 }, OTHER: {} });
     const { errors } = validateCatalog(root, listFiles(root), { commonReadingsOnly: true });
     assert.deepEqual(errors, [`${modelPath}: properties/OTHER: a default Thing Model holds only tagged common readings and identity points`]);
+  });
+});
+
+const product = 'products/advantech/test-1';
+const simulationData = names => JSON.stringify({ version: '1', initial: Object.fromEntries(names.map(name => [name, 1])) });
+
+describe('further Thing Models', () => {
+  const run = files => catalog(meter(), files).run().errors;
+  const base = { [modelPath]: thingModel({ A: tagged('current/l1', 'A') }) };
+
+  it('accepts one with untagged points, with and without simulation data', () => {
+    const further = thingModel({ A: tagged('current/l1', 'A'), OTHER: {} });
+    assert.deepEqual(run({ ...base, [`${product}/model.full.tm.json`]: further }), []);
+    assert.deepEqual(run({ ...base, [`${product}/model.firmware-2.tm.json`]: further, [`${product}/model.firmware-2.data.json`]: simulationData(['A', 'OTHER']) }), []);
+    const { root } = catalog(meter(), { ...base, [`${product}/model.full.tm.json`]: further });
+    assert.deepEqual(validateCatalog(root, listFiles(root), { commonReadingsOnly: true }).errors, []);
+  });
+
+  it('refuses one without the default Thing Model', () => {
+    assert.deepEqual(run({ [`${product}/model.full.tm.json`]: thingModel({ A: {} }) }),
+      [`${product}/model.full.tm.json: a further Thing Model needs model.tm.json`]);
+  });
+
+  for (const name of ['model.Full.tm.json', 'model.firmware_2.tm.json', 'model.a.b.tm.json', 'model..tm.json', 'model.-x.data.json']) {
+    it(`refuses the malformed name ${name}`, () => {
+      assert.deepEqual(run({ ...base, [`${product}/${name}`]: '{}' }),
+        [`${product}/${name}: expected model.<name>.tm.json or model.<name>.data.json with a lower-case kebab-case name`]);
+    });
+  }
+
+  it('checks each file and names it', () => {
+    const errors = run({
+      ...base,
+      [`${product}/model.full.tm.json`]: thingModel({ A: tagged('current/l1', 'mA') }),
+      [`${product}/model.full.data.json`]: simulationData(['B']),
+      [`${product}/model.other.data.json`]: simulationData([]),
+    }).join('\n');
+    assert.match(errors, /model\.full\.tm\.json: properties\/A\/unit: current\/l1 allows A, kA, not mA/);
+    assert.match(errors, /model\.full\.data\.json: unknown properties B/);
+    assert.match(errors, /model\.other\.data\.json: simulation data needs model\.other\.tm\.json/);
+  });
+
+  it('runs the W3C check on each file', () => {
+    const invalid = JSON.stringify({ '@context': 'https://www.w3.org/2022/wot/td/v1.1', '@type': 'tm:ThingModel', title: 'Test', properties: { A: { type: 'text' } } });
+    const { directory } = catalog(meter(), { [`${product}/model.full.tm.json`]: invalid });
+    const script = fileURLToPath(new URL('scripts/check-wot.mjs', repository));
+    const result = spawnSync(process.execPath, [script, directory], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /✗ advantech\/test-1\/model\.full\.tm\.json/);
   });
 });
 

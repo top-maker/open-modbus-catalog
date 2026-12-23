@@ -21,6 +21,74 @@ specs:
   value: −25 °C to +55 °C
 - label: Dimensions
   value: 18 × 118 × 64 mm (W × H × D), 1 module, DIN rail
+attributes:
+  wiring:
+    value: [1P2W]
+    sources:
+    - { document: datasheet, reference: 'PDF page 2, Ordering Options table, SDM120-Modbus row; Wiring Configuration diagram' }
+  currentConnection:
+    value: [direct]
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, feature list: single phase 45A direct fed' }
+  ratedVoltage:
+    value:
+    - { ln: 120 }
+    - { ln: 230 }
+    choice: unstated
+    note: 'The manual, PDF page 4, gives 230 V only; the datasheet is followed.'
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, Specification table, Nominal voltage(Un)' }
+    - { document: manual, reference: 'PDF page 4, General Specifications table, Voltage AC (Un)' }
+  ratedCurrent:
+    value:
+    - { reference: 5, max: 45 }
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, Specification table, Basic current (Ib) and Maximum rated current (Imax)' }
+    - { document: datasheet, reference: 'PDF page 2, Ordering Options table, SDM120-Modbus row: 0.25~5(45)A' }
+  modbusAvailability:
+    value: standard
+    note: 'The datasheet covers a series; its M-Bus and pulse versions are other models.'
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, Modbus table' }
+    - { document: datasheet, reference: 'PDF page 2, Ordering Options table, SDM120-Modbus row' }
+  accuracyClass:
+    value: ["1", "B"]
+    note: 'Class 1 (IEC 62053-21) and class B (EN 50470) hold together. The manual, PDF pages 1 and 4, states class 0.5/1 and class C/B; the datasheet is followed.'
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, Performance criteria table, Accuracy class and International standard' }
+    - { document: manual, reference: 'PDF page 4, Accuracy table, Active energy' }
+  mounting:
+    value: [din-rail]
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, introduction: housed for DIN rail mounting' }
+  dimensions:
+    value: { width: 18, height: 118, depth: 64 }
+    sources:
+    - { document: datasheet, reference: 'PDF page 2, Dimension Drawing, Height, Width and Depth' }
+  operatingTemperature:
+    value:
+    - { min: -25, max: 55 }
+    note: 'The manual, PDF page 5, states −40 to 70 °C; the datasheet is followed.'
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, Performance criteria table, Operating temperature' }
+    - { document: manual, reference: 'PDF page 5, Environment table, Operating temperature' }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, feature list: bi-directional measurement for kW and kWh' }
+  pulseOutputs:
+    value: 2
+    sources:
+    - { document: datasheet, reference: 'PDF page 1, Pulse output table, Pulse outputs' }
+  digitalInputs:
+    unknown: 'The datasheet and the manual name no digital input'
+  digitalOutputs:
+    unknown: 'The datasheet and the manual name no digital output besides the pulse outputs, which are counted in pulseOutputs'
+  monitoring:
+    value: [demand]
+    sources:
+    - { document: datasheet, reference: 'PDF page 2, Ordering Options table, SDM120-Modbus row: demand' }
+    - { document: manual, reference: 'PDF page 11, Modbus register Map, total system power demand' }
 communication:
   protocols:
   - modbus-rtu
@@ -41,8 +109,9 @@ documents:
   retrievedAt: '2026-11-14'
 - type: manual
   title: Eastron SDM120-M User Manual V1.0, 2025
+  edition: V1.0
   url: 'https://www.eastrongroup.com/eastrongroup/2025/03/22/eastronsdm120-musermanualv1.0.pdf'
-  reference: 'Modbus register Map, PDF pages 11–14: input registers read with function code 04, and the holding registers with the meter code and the software version. RS485 output for Modbus RTU, PDF page 5. Set-up menu table, PDF pages 7–8'
+  reference: 'Modbus register Map, PDF pages 11–14: input registers read with function code 04, and the holding registers with the meter code and the software version. RS485 output for Modbus RTU, PDF page 5. Set-up menu table, PDF pages 7–8. PART 1 Specification, PDF pages 4–5'
   sha256: 0de13400ee283a7f059b04124454e43dd7494435f2332cefcb639e53f2eb4f1e
   retrievedAt: '2026-11-14'
 images:

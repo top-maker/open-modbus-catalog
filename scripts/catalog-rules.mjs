@@ -51,6 +51,8 @@ const allowedRootFiles = [
   'test/setup.test.mjs',
   'test/validate-catalog.test.mjs',
 ];
+// The categories that are electricity meters and may hold `attributes`.
+const meterCategories = ['single-phase-meter', 'three-phase-meter'];
 const slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const productPath = new RegExp(`^products/(${slug})/(${slug})/product\\.yaml$`);
 const svgTags = new Set(['svg', 'title', 'desc', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan']);
@@ -139,7 +141,8 @@ export function validateCatalog(root, files = listFiles(root)) {
         const keys = instancePath.split('/').slice(1).map(key => (/^\d+$/.test(key) ? Number(key) : key.replace(/~1/g, '/').replace(/~0/g, '~')));
         const offset = (document.getIn(keys, true)?.range ?? document.contents?.range)?.[0];
         const where = instancePath ? ` ${instancePath}` : '';
-        const extra = params?.additionalProperty ? ` (${params.additionalProperty})` : '';
+        const property = params?.additionalProperty ?? params?.unevaluatedProperty;
+        const extra = property ? ` (${property})` : '';
         fail(path, `${where.trim()} ${message}${extra}`.trim(), offset === undefined ? undefined : lines.linePos(offset).line);
       }
       return null;
@@ -197,6 +200,40 @@ export function validateCatalog(root, files = listFiles(root)) {
     if (defaults?.serial && !protocols.some(protocol => protocol !== 'modbus-tcp')) {
       fail(path, 'serial defaults need the modbus-rtu or modbus-ascii protocol');
     }
+  }
+
+  // The structure of `attributes` is in the schema; these are the rules that
+  // compare one part of a field with another or with the listed documents.
+  function checkAttributes({ category, attributes, documents }, path) {
+    if (!attributes) return;
+    if (!meterCategories.includes(category)) fail(path, `attributes are only for ${meterCategories.join(' and ')}`);
+    for (const [name, field] of Object.entries(attributes)) {
+      const where = `attributes/${name}`;
+      const { value, unknown, sources = [], choice, condition, note } = field;
+      if ((value === undefined) === (unknown === undefined)) fail(path, `${where}: needs either value or unknown`);
+      if (choice !== undefined && condition !== undefined) fail(path, `${where}: has choice and condition; record one of the two`);
+      // Monitoring functions always hold together.
+      if (name !== 'monitoring' && Array.isArray(value) && value.length > 1 && [choice, condition, note].every(part => part === undefined)) {
+        fail(path, `${where}: several values need choice, condition or note`);
+      }
+      checkRanges(value, path, `${where}/value`);
+      // A source names a document by its type, or by its title when several share that type.
+      sources.forEach(({ document }, index) => {
+        let matches = documents.filter(({ type }) => type === document);
+        if (!matches.length) {
+          matches = documents.filter(({ type, title }) => title === document && documents.filter(other => other.type === type).length > 1);
+        }
+        if (matches.length !== 1) {
+          fail(path, `${where}/sources/${index}/document: ${document} matches ${matches.length ? `${matches.length} documents` : 'no document'}; name a type, or a title when several documents have that type`);
+        }
+      });
+    }
+  }
+
+  function checkRanges(value, path, where) {
+    if (!value || typeof value !== 'object') return;
+    if (value.min >= value.max) fail(path, `${where}: min must be below max`);
+    for (const [key, item] of Object.entries(value)) checkRanges(item, path, `${where}/${key}`);
   }
 
   function checkUrl(url, path) {
@@ -263,6 +300,7 @@ export function validateCatalog(root, files = listFiles(root)) {
     }
     checkText(product, path);
     checkDefaults(product.communication, path);
+    checkAttributes(product, path);
     const documentUrls = new Set();
     for (const document of product.documents) {
       if (document.url) {

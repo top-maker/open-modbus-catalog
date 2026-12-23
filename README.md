@@ -39,7 +39,8 @@ completion and checks in editors.
 | `category` | yes | A category ID from `categories.yaml`, see [Categories and common readings](#categories-and-common-readings) |
 | `description` | yes | One line in English |
 | `translations` | no | Per locale: `description`, and image `alt` under `images` |
-| `specs` | no | Label and value pairs cited from the listed documents |
+| `specs` | no | Label and value pairs cited from the listed documents, the text shown to people |
+| `attributes` | no | Sourced facts of an electricity meter for programs, see [Meter attributes](#meter-attributes) |
 | `communication.protocols` | yes | `modbus-tcp`, `modbus-rtu`, `modbus-ascii` |
 | `communication.viaChassis` | no | The chassis that provides Modbus for a backplane module |
 | `communication.firmware` | no | Documented firmware applicability; absent when unknown |
@@ -54,6 +55,9 @@ with `path` only when it may be redistributed, and record `rights`.
 Record the `sha256` of the file the facts were read from and the date it was
 retrieved (`retrievedAt`, `YYYY-MM-DD`), so a later reader can tell whether the
 manufacturer has replaced the document behind the link.
+`edition` is the version as the manufacturer prints it, such as `V1.1, 2023` or
+`DOCA0005EN-16`. Leave it out when the document prints none. When the cover and
+the pages disagree, the cover counts, and `reference` mentions the other.
 A manufacturer document that is no longer published and may not be
 redistributed is listed with its `sha256` alone, without `url` or `path`; say
 in `reference` how it was obtained.
@@ -75,6 +79,118 @@ rights, gets an illustration instead: a passive SVG drawn from documented
 geometry, whose `source` is a listed document. Logos are never published.
 If a manufacturer asks for a photograph to be removed, it is removed.
 Consumers fall back to the default language when a translation is missing.
+
+### Meter attributes
+
+`attributes` is allowed in `single-phase-meter` and `three-phase-meter`. Every
+field is optional and refers to the exact model.
+
+| Field | Type and unit | Allowed values |
+| --- | --- | --- |
+| `wiring` | list | `1P2W`, `1P3W`, `1P4W`, `2P3W`, `3P3W`, `3P4W` |
+| `currentConnection` | list | `direct`, `transformer` |
+| `ratedVoltage` | list of `{ln, ll}` in V AC, line to neutral and line to line; each a number or `{min, max}` | > 0; at least one of `ln`, `ll` |
+| `ratedCurrent` | list of `{reference, max}` in A; for `transformer`, the secondary current | > 0 |
+| `modbusAvailability` | one value | `standard`, `ordering-option`, `unstated` |
+| `accuracyClass` | list; active energy | `"0.1S"`, `"0.2S"`, `"0.5S"`, `"0.5"`, `"1"`, `"2"`, `"A"`, `"B"`, `"C"` |
+| `mounting` | list | `din-rail`, `panel`, `wall` |
+| `dimensions` | `{width, height, depth}` in mm | > 0; a part may be left out, with a `note` |
+| `operatingTemperature` | list of `{min, max}` in °C | `min` < `max` |
+| `energyDirection` | one value; active energy | `import`, `import-export` |
+| `pulseOutputs` | integer | >= 0 |
+| `digitalInputs` | integer | >= 0 |
+| `digitalOutputs` | integer | >= 0 |
+| `monitoring` | list | `demand` (power averaged over an interval), `harmonics` (total or individual harmonic distortion), `events` (a record of power quality events such as dips) |
+
+- `1P4W` is the manufacturer's mode for several single-phase circuits with a
+  common neutral. `2P3W` is kept apart from `1P3W`: "2-phase" may mean two
+  legs of a three-phase system or a split phase. Phases are not a separate field.
+- `ratedCurrent.reference` is the value outside the brackets of "10(100) A" and
+  `max` the value inside. When a document prints no such pair, `reference` is
+  the nominal current, `max` the upper end of the measuring range, and `note`
+  says so.
+- Accuracy classes are copied as printed, with `1.0` written `"1"`. `1` and
+  `B`, or `0.5S` and `C`, come from different standards: list both when both
+  are stated, and never derive one from the other.
+- A pulse output is counted in `pulseOutputs` only, unless the document
+  describes it as a freely programmable output.
+- `monitoring` lists what the documents state. A function that is not listed is
+  not stated, which is not the same as "no".
+- Frequency has no field. The operating voltage range stays in `specs`.
+
+#### Recording a value
+
+Each field has either `value` with `sources`, or `unknown` with a reason.
+
+```yaml
+attributes:
+  wiring:
+    value: [1P2W, 3P4W]
+    choice: configurable
+    sources:
+    - { document: datasheet, reference: "PDF page 2, Ordering Options table, SDM72D-M-2 row" }
+    - { document: manual, reference: "PDF page 9, set-up mode table" }
+  mounting:
+    unknown: The datasheet states no mounting method
+```
+
+- `sources` has at least one entry. `document` is the `type` of an entry in
+  `documents`; if several entries have that type, it is the entry's `title`
+  instead. `reference` names the PDF page and the table. Every part of the
+  value, including `choice`, is found in one of the sources.
+- A list with more than one value has `choice` when the values are
+  alternatives: `configurable` (one device can be set to any), `ordered` (fixed
+  when ordering) or `unstated`, which is treated like `ordered`.
+- When the values depend on another choice, `condition` says so in one
+  sentence, such as "Class 1 and B with 1 A transformers, 0.5S and C with 5 A
+  transformers". A field has `choice` or `condition`, not both.
+- Values that hold together, such as class 1 and B of a meter tested to both
+  standards, have a `note` that says so instead. `monitoring` needs neither.
+- When two listed documents disagree, record the datasheet's value and give the
+  other value and its source in `note`. When the datasheet is silent or
+  unclear, record the manual's value, with a `note` if the datasheet is unclear.
+  Within one document, the specification table or the row for the exact model
+  wins over general text, and `note` gives the other text.
+- Every field, known or unknown, may have a `note`.
+
+`unknown` means that the listed documents were read and do not state the fact,
+or not clearly enough to record it. A field that is left out has not been
+looked up. A program treats both as unknown, never as zero or "no".
+
+`specs` remains the text shown to people. For the facts above, `attributes` is
+authoritative for programs. The two must not contradict each other, but a
+`specs` text may list fewer modes. Reviewers check this.
+
+### Discontinued products
+
+There is no status field. When a manufacturer states that a product is
+discontinued, or names a successor, record it in any category with:
+
+```yaml
+specs:
+- label: Availability
+  value: Discontinued according to the manufacturer; successor Example 200
+documents:
+- type: other
+  title: Example 100 notice of discontinuation, 15 January 2026
+  url: "https://example.com/notice.pdf"
+  reference: "PDF page 1: end of production and successor"
+  sha256: "<SHA-256 of the file>"
+  retrievedAt: "2026-01-31"
+```
+
+- The `specs` entry is what people see; the `documents` entry gives the link.
+  Its `title` has the date of the notice, and `retrievedAt`, required in this
+  case, the day it was read.
+- Only a statement by the manufacturer counts. A distributor's "discontinued",
+  an old document, a missing page or a newer model number does not.
+- Without such a statement the record says nothing: not "active", "unknown" or
+  "not stated".
+- If `attributes` already cites another document of type `other`, change those
+  sources to its title.
+- "Successor" repeats the manufacturer's words. It does not say that the wiring
+  or the registers are the same.
+- `description` is not used for this.
 
 ## Categories and common readings
 

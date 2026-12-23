@@ -95,6 +95,141 @@ describe('accepts good data', () => {
   });
 });
 
+/** A meter that cites a datasheet, a current manual listed as `other` and an older manual. */
+function meter(attributes, documents = []) {
+  const document = (type, title) => ({ type, title, url: `https://example.com/${type}.pdf`, reference: 'page 1' });
+  return {
+    ...baseProduct(),
+    category: 'three-phase-meter',
+    documents: [document('datasheet', 'Datasheet'), document('other', 'User Manual 2026'), document('manual', 'User Manual 2019'), ...documents],
+    ...(attributes && { attributes }),
+  };
+}
+
+const source = (document = 'datasheet') => ({ document, reference: 'Page 2, specification table' });
+const known = (value, rest = {}) => ({ value, sources: [source()], ...rest });
+
+describe('accepts meter attributes', () => {
+  const accepted = attributes => assert.deepEqual(catalog(meter(attributes)).run().errors, []);
+
+  it('a meter without attributes', () => accepted(undefined));
+
+  it('every field', () => {
+    accepted({
+      wiring: known(['1P2W', '1P3W', '1P4W', '2P3W', '3P3W', '3P4W'], { choice: 'configurable' }),
+      currentConnection: known(['direct', 'transformer'], { choice: 'ordered' }),
+      ratedVoltage: known([{ ln: 120 }, { ll: 400 }], { choice: 'unstated' }),
+      ratedCurrent: known([{ reference: 5, max: 45 }]),
+      modbusAvailability: known('ordering-option'),
+      accuracyClass: known(['0.1S', '0.2S', '0.5S', '0.5', '1', '2', 'A', 'B', 'C'], { note: 'All hold together.' }),
+      mounting: known(['din-rail', 'panel', 'wall'], { choice: 'ordered' }),
+      dimensions: known({ width: 18, height: 118, depth: 64 }),
+      operatingTemperature: known([{ min: -25, max: 55 }, { min: -40, max: 70 }], { choice: 'ordered' }),
+      energyDirection: known('import-export'),
+      pulseOutputs: known(2),
+      digitalInputs: known(0),
+      digitalOutputs: { unknown: 'The datasheet states none', note: 'Page 1 names pulse outputs only.' },
+    });
+  });
+
+  it('monitoring with several values and no note', () => accepted({ monitoring: known(['demand', 'harmonics', 'events']) }));
+
+  it('values that depend on another choice, and dimensions without a depth', () => {
+    accepted({
+      ratedCurrent: known([{ reference: 1, max: 6 }, { reference: 5, max: 6 }], { choice: 'configurable' }),
+      accuracyClass: known(['1', 'B', '0.5S', 'C'], { condition: 'Class 1 and B at 1 A, 0.5S and C at 5 A' }),
+      dimensions: known({ width: 90, height: 101.5 }, { note: 'The drawing prints three depths.' }),
+    });
+  });
+
+  it('voltage ranges, and an unknown voltage', () => {
+    accepted({ ratedVoltage: known([{ ln: { min: 57.7, max: 240 }, ll: { min: 100, max: 415 } }]) });
+    accepted({ ratedVoltage: { unknown: 'Page 2 prints "110 V or 230 V" without a reference' } });
+  });
+
+  it('sources in two manuals that are told apart by their type', () => {
+    accepted({ pulseOutputs: { value: 2, sources: [source('other'), source('manual')] } });
+  });
+
+  it('a source that names one of two documents of the same type by title', () => {
+    const product = meter({ pulseOutputs: { value: 2, sources: [source('Notice of discontinuation, 15 January 2026')] } }, [
+      { type: 'other', title: 'Notice of discontinuation, 15 January 2026', url: 'https://example.com/notice.pdf', reference: 'page 1', retrievedAt: '2026-01-31' },
+    ]);
+    product.specs = [{ label: 'Availability', value: 'Discontinued according to the manufacturer; successor Example 200' }];
+    assert.deepEqual(catalog(product).run().errors, []);
+  });
+
+  it('a document with an edition', () => {
+    const product = baseProduct();
+    product.documents[0].edition = 'V1.1, 2023';
+    assert.deepEqual(catalog(product).run().errors, []);
+  });
+});
+
+describe('rejects bad meter attributes', () => {
+  const refused = (attributes, message, documents) => assert.match(problems(meter(attributes, documents)), message);
+  const at = path => `products/advantech/test-1/product\\.yaml(:\\d+)?: /?attributes${path}`;
+
+  it('an unknown field or value', () => {
+    refused({ phases: known(3) }, new RegExp(`${at('')} must NOT have additional properties \\(phases\\)`));
+    for (const [field, value] of [
+      ['wiring', ['3P5W']], ['currentConnection', ['ct']], ['modbusAvailability', 'optional'], ['accuracyClass', [1]],
+      ['mounting', ['rail']], ['energyDirection', 'export'], ['monitoring', ['flicker']],
+    ]) {
+      refused({ [field]: known(value) }, new RegExp(`${at(`/${field}/value`)}(/0)? must be equal to one of the allowed values`));
+    }
+    refused({ energyDirection: known('import', { choice: 'ordered' }) }, new RegExp(`${at('/energyDirection')} .*\\(choice\\)`));
+  });
+
+  it('a number out of range, an empty list or an incomplete value', () => {
+    for (const [field, value] of [
+      ['ratedVoltage', [{ ln: 0 }]], ['ratedVoltage', [{}]], ['ratedVoltage', [{ ln: { min: 100 } }]], ['ratedCurrent', [{ max: 6 }]],
+      ['dimensions', {}], ['dimensions', { width: -1 }], ['pulseOutputs', -1], ['digitalInputs', 1.5], ['monitoring', []],
+    ]) {
+      refused({ [field]: known(value) }, new RegExp(at(`/${field}/value`)));
+    }
+  });
+
+  it('both value and unknown, or neither', () => {
+    refused({ pulseOutputs: known(2, { unknown: 'Not stated' }) }, new RegExp(`${at('/pulseOutputs')}: needs either value or unknown`));
+    refused({ pulseOutputs: { note: 'Nothing' } }, new RegExp(`${at('/pulseOutputs')}: needs either value or unknown`));
+  });
+
+  it('a value without a source, or a source for no value', () => {
+    refused({ pulseOutputs: { value: 2 } }, new RegExp(`${at('/pulseOutputs')} must have property sources`));
+    refused({ pulseOutputs: { value: 2, sources: [] } }, new RegExp(`${at('/pulseOutputs/sources')} must NOT have fewer than 1 items`));
+    refused({ pulseOutputs: { unknown: 'Not stated', sources: [source()] } }, new RegExp(`${at('/pulseOutputs')} must have property value`));
+  });
+
+  it('a source that matches no document or several', () => {
+    const second = { type: 'manual', title: 'User Manual 2019', url: 'https://example.com/second.pdf', reference: 'page 1' };
+    const cite = document => ({ pulseOutputs: { value: 2, sources: [source(), source(document)] } });
+    const message = text => new RegExp(`${at('/pulseOutputs/sources/1/document')}: ${text}`);
+    refused(cite('protocol'), message('protocol matches no document'));
+    refused(cite('User Manual 2026'), message('User Manual 2026 matches no document'));
+    refused(cite('manual'), message('manual matches 2 documents'), [{ ...second, title: 'Another' }]);
+    refused(cite('User Manual 2019'), message('User Manual 2019 matches 2 documents'), [second]);
+  });
+
+  it('several values without choice, condition or note', () => {
+    refused({ wiring: known(['1P2W', '3P4W']) }, new RegExp(`${at('/wiring')}: several values need choice, condition or note`));
+  });
+
+  it('choice together with condition', () => {
+    refused({ wiring: known(['1P2W', '3P4W'], { choice: 'ordered', condition: 'By version.' }) }, new RegExp(`${at('/wiring')}: has choice and condition`));
+  });
+
+  it('min that is not below max', () => {
+    refused({ operatingTemperature: known([{ min: 55, max: 55 }]) }, new RegExp(`${at('/operatingTemperature/value/0')}: min must be below max`));
+    refused({ ratedVoltage: known([{ ll: { min: 415, max: 100 } }]) }, new RegExp(`${at('/ratedVoltage/value/0/ll')}: min must be below max`));
+  });
+
+  it('attributes of a product that is not a meter', () => {
+    const product = { ...meter({ pulseOutputs: known(2) }), category: 'digital-io-module' };
+    assert.match(problems(product), /product\.yaml: attributes are only for single-phase-meter and three-phase-meter/);
+  });
+});
+
 describe('rejects bad records', () => {
   it('reports every problem in one pass, with the line of YAML errors', () => {
     const text = problems({ ...baseProduct(), category: 'nonexistent', communication: { protocols: ['modbus-tcp'], defaults: { serial: { unitId: 1, baudRate: 9600, dataBits: 8, parity: 'none', stopBits: 1 }, reference: 'page 2' } } });

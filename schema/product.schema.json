@@ -69,6 +69,282 @@
         }
       }
     },
+    "attributes": {
+      "description": "Sourced facts of an electricity meter, for programs; only in the two meter categories.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "wiring": {
+          "description": "Supported wiring: phases and wires.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "1P2W",
+                  "1P3W",
+                  "1P4W",
+                  "2P3W",
+                  "3P3W",
+                  "3P4W"
+                ]
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "currentConnection": {
+          "description": "How the current is connected.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "direct",
+                  "transformer"
+                ]
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "ratedVoltage": {
+          "description": "Rated voltage in V AC, line to neutral (ln) and line to line (ll).",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "ln": {
+                    "$ref": "#/$defs/voltage"
+                  },
+                  "ll": {
+                    "$ref": "#/$defs/voltage"
+                  }
+                }
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "ratedCurrent": {
+          "description": "Reference and maximum current in A; the secondary current for transformer connection.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reference",
+                  "max"
+                ],
+                "properties": {
+                  "reference": {
+                    "$ref": "#/$defs/positive"
+                  },
+                  "max": {
+                    "$ref": "#/$defs/positive"
+                  }
+                }
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "modbusAvailability": {
+          "description": "Whether the model has Modbus as standard or as an ordering option.",
+          "type": "object",
+          "$ref": "#/$defs/field",
+          "properties": {
+            "value": {
+              "enum": [
+                "standard",
+                "ordering-option",
+                "unstated"
+              ]
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "accuracyClass": {
+          "description": "Accuracy classes of active energy, as printed.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "0.1S",
+                  "0.2S",
+                  "0.5S",
+                  "0.5",
+                  "1",
+                  "2",
+                  "A",
+                  "B",
+                  "C"
+                ]
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "mounting": {
+          "description": "Mounting methods.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "din-rail",
+                  "panel",
+                  "wall"
+                ]
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "dimensions": {
+          "description": "Width, height and depth in mm.",
+          "type": "object",
+          "$ref": "#/$defs/field",
+          "properties": {
+            "value": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "width": {
+                  "$ref": "#/$defs/positive"
+                },
+                "height": {
+                  "$ref": "#/$defs/positive"
+                },
+                "depth": {
+                  "$ref": "#/$defs/positive"
+                }
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "operatingTemperature": {
+          "description": "Operating temperature ranges in °C.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/range"
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "energyDirection": {
+          "description": "Directions in which active energy is measured.",
+          "type": "object",
+          "$ref": "#/$defs/field",
+          "properties": {
+            "value": {
+              "enum": [
+                "import",
+                "import-export"
+              ]
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "pulseOutputs": {
+          "description": "Number of pulse outputs.",
+          "type": "object",
+          "$ref": "#/$defs/field",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "digitalInputs": {
+          "description": "Number of digital inputs.",
+          "type": "object",
+          "$ref": "#/$defs/field",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "digitalOutputs": {
+          "description": "Number of digital outputs.",
+          "type": "object",
+          "$ref": "#/$defs/field",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "monitoring": {
+          "description": "Monitoring functions the documents state.",
+          "type": "object",
+          "$ref": "#/$defs/listField",
+          "properties": {
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "demand",
+                  "harmonics",
+                  "events"
+                ]
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        }
+      }
+    },
     "communication": {
       "type": "object",
       "additionalProperties": false,
@@ -222,6 +498,10 @@
           "reference": {
             "$ref": "#/$defs/label"
           },
+          "edition": {
+            "description": "The version as the manufacturer prints it. Absent when the document prints none.",
+            "$ref": "#/$defs/label"
+          },
           "url": {
             "$ref": "#/$defs/httpsUrl"
           },
@@ -301,6 +581,114 @@
     }
   },
   "$defs": {
+    "positive": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    },
+    "voltage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/positive"
+        },
+        {
+          "type": "object",
+          "$ref": "#/$defs/range",
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/positive"
+            },
+            "max": {
+              "$ref": "#/$defs/positive"
+            }
+          }
+        }
+      ]
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "unknown": {
+          "description": "Why the listed documents do not give the value.",
+          "$ref": "#/$defs/label"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "document",
+              "reference"
+            ],
+            "properties": {
+              "document": {
+                "description": "The type of an entry in documents, or its title when several have that type.",
+                "$ref": "#/$defs/label"
+              },
+              "reference": {
+                "description": "PDF page and table.",
+                "$ref": "#/$defs/label"
+              }
+            }
+          }
+        },
+        "condition": {
+          "description": "One sentence on the choice the values depend on.",
+          "$ref": "#/$defs/label"
+        },
+        "note": {
+          "$ref": "#/$defs/label"
+        }
+      },
+      "dependentRequired": {
+        "value": [
+          "sources"
+        ],
+        "sources": [
+          "value"
+        ],
+        "condition": [
+          "value"
+        ]
+      }
+    },
+    "listField": {
+      "type": "object",
+      "$ref": "#/$defs/field",
+      "properties": {
+        "choice": {
+          "description": "How the values are alternatives.",
+          "enum": [
+            "configurable",
+            "ordered",
+            "unstated"
+          ]
+        }
+      },
+      "dependentRequired": {
+        "choice": [
+          "value"
+        ]
+      }
+    },
     "label": {
       "type": "string",
       "minLength": 1,

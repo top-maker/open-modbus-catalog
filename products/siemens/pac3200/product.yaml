@@ -19,6 +19,80 @@ specs:
   value: 1 digital input, 1 digital output
 - label: Communication
   value: Ethernet Modbus TCP; optional PAC RS485 module (Modbus RTU) or PROFIBUS DP module
+attributes:
+  wiring:
+    value: [1P2W, 3P3W, 3P4W]
+    choice: configurable
+    note: '3P3W and 3P4W each have a setting for balanced and for unbalanced load.'
+    sources:
+    - { document: manual, reference: 'PDF page 25, Table 3-2, available connection types' }
+  currentConnection:
+    value: [transformer]
+    sources:
+    - { document: manual, reference: 'PDF page 160, Technical data, AC current input: external current transformers only' }
+  ratedVoltage:
+    value:
+    - { ln: 400, ll: 690 }
+    - { ln: 289, ll: 500 }
+    choice: ordered
+    note: '400/690 V is the version with the multi-range power supply (max. 347/600 V for UL), 289/500 V the version with the extra-low voltage power supply. The table allows +20% on each.'
+    sources:
+    - { document: manual, reference: 'PDF page 159, Technical data, AC voltage input' }
+    - { document: manual, reference: 'PDF page 22, Table 3-1, device versions' }
+  ratedCurrent:
+    value:
+    - { reference: 1, max: 1.2 }
+    - { reference: 5, max: 6 }
+    choice: configurable
+    note: 'No reference(maximum) pair is printed: reference is the nominal CT secondary current and max the upper end of its +20% range. PDF page 103 gives 10 A as the continuous load limit.'
+    sources:
+    - { document: manual, reference: 'PDF page 160, Technical data, AC current input, Input current' }
+    - { document: manual, reference: 'PDF page 103, Applying the measuring current: secondary currents of 1 A and 5 A' }
+    - { document: manual, reference: 'PDF page 101, Setting the conversion ratio, CT SECONDARY setting' }
+  modbusAvailability:
+    value: standard
+    note: 'Modbus TCP uses the built-in Ethernet interface after the protocol is changed from SEAbus TCP. Modbus RTU needs the optional PAC RS485 expansion module.'
+    sources:
+    - { document: manual, reference: 'PDF page 40, Modbus TCP' }
+  accuracyClass:
+    value: ["0.5S"]
+    sources:
+    - { document: manual, reference: 'PDF page 160, Measuring accuracy table, Active energy' }
+  mounting:
+    value: [panel]
+    sources:
+    - { document: manual, reference: 'PDF page 165, Environmental conditions: switch panel mounting to IEC 61554' }
+  dimensions:
+    value: { width: 96, height: 96, depth: 51 }
+    note: 'The depth is without an expansion module; the dimension drawings on PDF page 170 show 73 mm with one.'
+    sources:
+    - { document: manual, reference: 'PDF page 164, Enclosure table, Housing dimensions W x H x D and Overall depth' }
+  operatingTemperature:
+    value:
+    - { min: -10, max: 55 }
+    sources:
+    - { document: manual, reference: 'PDF page 165, Temperature range table, Operating temperature' }
+  energyDirection:
+    value: import-export
+    sources:
+    - { document: manual, reference: 'PDF page 34, Energy counter: active energy import and export' }
+  pulseOutputs:
+    unknown: 'The manual names no dedicated pulse output; the digital output can send energy pulses and is counted in digitalOutputs'
+  digitalInputs:
+    value: 1
+    sources:
+    - { document: manual, reference: 'PDF page 160, Digital input table, Number' }
+  digitalOutputs:
+    value: 1
+    note: 'The output is multifunctional: energy pulses, direction of rotation, operating status, limit violations or remote switching.'
+    sources:
+    - { document: manual, reference: 'PDF page 161, Digital output table, Number' }
+    - { document: manual, reference: 'PDF page 38, Digital output functions' }
+  monitoring:
+    value: [demand, harmonics]
+    sources:
+    - { document: manual, reference: 'PDF page 34, Power demands: demand period mean values' }
+    - { document: manual, reference: 'PDF page 26, Table 3-3, THD voltage and THD current' }
 communication:
   protocols:
   - modbus-tcp
@@ -32,6 +106,7 @@ communication:
 documents:
 - type: manual
   title: SENTRON PAC3200 Manual, 02/2008, A5E01168664B-04
+  edition: '02/2008, A5E01168664B-04'
   url: https://cache.industry.siemens.com/dl/files/150/26504150/att_906558/v1/A5E01168664B-04_EN-US_122016_201612221316360495.pdf
   reference: Modbus measured variables with the function codes 0x03 and 0x04, section 3.9.3, Table 3-6, PDF pages 42-45; status structures, Tables 3-7 to 3-9, PDF pages 46-47. Technical data, PDF pages 159-166. Dimension drawings, PDF page 170. The manual stands in for a datasheet and holds the Modbus tables
   sha256: b9efef1f28f8588d3f9b9ba04754e4914850fb0ec74373955d199d8f6b3de187

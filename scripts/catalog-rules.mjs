@@ -61,6 +61,7 @@ const maxPhotoBytes = 512 * 1024;
 const webpChunks = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH']);
 const imagePath = /^images\/(0[1-9]|[1-9][0-9])\.(svg|webp)$/;
 const colour = /^(none|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/;
+const readingTag = 'modpoll:reading/';
 const ignoredDirectories = new Set(['.git', 'node_modules', '__pycache__']);
 
 /** The files of the catalog: Git's view in a checkout, a directory walk otherwise. */
@@ -83,8 +84,19 @@ export function listFiles(root) {
   }
 }
 
-/** Checks the catalog under `root` (a directory URL) and returns every problem. */
-export function validateCatalog(root, files = listFiles(root)) {
+// The dictionary key of a reading name: the name itself, or the `<n>` key for a
+// channel or tariff number.
+function readingKey(name, readings) {
+  const key = name.replace(/-(0|[1-9][0-9]{0,5})$/, '-<n>');
+  return !name.includes('<') && Object.hasOwn(readings, key) ? key : undefined;
+}
+
+/**
+ * Checks the catalog under `root` (a directory URL) and returns every problem.
+ * `commonReadingsOnly` also refuses a point of a default Thing Model that is
+ * neither tagged nor an identity point.
+ */
+export function validateCatalog(root, files = listFiles(root), { commonReadingsOnly = false } = {}) {
   const errors = [];
   const fail = (path, message, line) => errors.push(`${path}${line ? `:${line}` : ''}: ${message}`);
   const guard = (path, action) => {
@@ -236,6 +248,47 @@ export function validateCatalog(root, files = listFiles(root)) {
     for (const [key, item] of Object.entries(value)) checkRanges(item, path, `${where}/${key}`);
   }
 
+  // A tag in `@type` marks the point that holds a common reading. Tags of other
+  // vocabularies may stand next to it.
+  function checkTags(properties, path, category, { categories, readings }) {
+    const list = categories[category].readings;
+    const used = new Map(); // reading name -> point
+    for (const [point, property] of Object.entries(properties)) {
+      const where = `properties/${point}`;
+      const tags = [property?.['@type'] ?? []].flat().filter(type => typeof type === 'string' && type.startsWith('modpoll:'));
+      if (tags.length > 1) fail(path, `${where}/@type: more than one reading tag`);
+      if (!tags.length && commonReadingsOnly && path.endsWith('/model.tm.json') && property?.const === undefined) {
+        fail(path, `${where}: a default Thing Model holds only tagged common readings and identity points`);
+      }
+      for (const tag of tags) {
+        const name = tag.slice(readingTag.length);
+        const key = tag.startsWith(readingTag) ? readingKey(name, readings) : undefined;
+        if (!key) {
+          fail(path, `${where}/@type: ${tag} is not a reading tag of readings.yaml`);
+          continue;
+        }
+        const { units, variantOf } = readings[key];
+        if (!list.includes(key) && !list.includes(variantOf)) fail(path, `${where}/@type: ${name} is not on the list of ${category}`);
+        const { unit } = property;
+        if (units.length ? !units.includes(unit) : unit !== undefined) {
+          fail(path, `${where}/unit: ${name} allows ${units.join(', ') || 'no unit'}, not ${unit ?? 'no unit'}`);
+        }
+        if (used.has(name)) fail(path, `${where}/@type: ${name} is already on ${used.get(name)}`);
+        else used.set(name, point);
+      }
+    }
+    // Readings that must not stand together in one Thing Model.
+    for (const [name, point] of used) {
+      const where = `properties/${point}/@type`;
+      const { variantOf } = readings[readingKey(name, readings)];
+      if (used.has(variantOf)) fail(path, `${where}: ${name} is a variant next to its listed reading ${variantOf} (${used.get(variantOf)})`);
+      const [quantity, direction] = name.split('/');
+      if (direction !== 'sum' && direction !== 'unstated') continue;
+      const single = [...used.keys()].find(other => other.startsWith(`${quantity}/import/`) || other.startsWith(`${quantity}/export/`));
+      if (single) fail(path, `${where}: ${name} stands next to ${single} (${used.get(single)})`);
+    }
+  }
+
   function checkUrl(url, path) {
     const source = URL.parse(url);
     if (!source || source.protocol !== 'https:' || source.username || source.password) {
@@ -260,7 +313,7 @@ export function validateCatalog(root, files = listFiles(root)) {
 
   // The baseline Thing Model and its simulation data live at fixed paths next to
   // product.yaml. The static checks validate the data against modpoll-wot.
-  function checkModel(directory) {
+  function checkModel(directory, category, lists) {
     const modelPath = `${directory}model.tm.json`;
     const dataPath = `${directory}model.data.json`;
     if (!files.has(modelPath)) {
@@ -275,6 +328,7 @@ export function validateCatalog(root, files = listFiles(root)) {
       fail(modelPath, 'expected a Thing Model with properties');
       return;
     }
+    if (lists.readings && Object.hasOwn(lists.categories, category)) checkTags(model.properties, modelPath, category, lists);
     if (!files.has(dataPath)) return;
     const data = readJsonObject(dataPath);
     if (!data) return;
@@ -337,7 +391,7 @@ export function validateCatalog(root, files = listFiles(root)) {
       if (!documentUrls.has(image.source.url)) fail(path, `image ${image.path} source is not one of the documents`);
       guard(asset, () => checkIllustration(asset));
     }
-    checkModel(directory);
+    checkModel(directory, product.category, lists);
     count++;
   }
 
@@ -348,8 +402,8 @@ export function validateCatalog(root, files = listFiles(root)) {
   guard('catalog', () => {
     lists.categories = readYaml('categories.yaml', validator('categories'));
     lists.manufacturers = readYaml('manufacturers.yaml', validator('manufacturers'));
-    const readings = readYaml('readings.yaml', validator('readings'));
-    if (readings && lists.categories) checkReadings(lists.categories, readings);
+    lists.readings = readYaml('readings.yaml', validator('readings'));
+    if (lists.readings && lists.categories) checkReadings(lists.categories, lists.readings);
     const presets = readYaml('simulation-presets.yaml', validator('simulation-presets'));
     if (presets) checkPresets(presets);
     if (presets && lists.categories) {

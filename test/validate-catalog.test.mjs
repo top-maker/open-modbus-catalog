@@ -368,6 +368,97 @@ describe('rejects categories without common readings', () => {
   });
 });
 
+/** A Thing Model with one point for each entry: name -> extra property fields. */
+function thingModel(points) {
+  const properties = Object.fromEntries(Object.entries(points).map(([name, fields]) => [name, { type: 'number', ...fields }]));
+  return JSON.stringify({ '@type': 'tm:ThingModel', properties });
+}
+
+const tagged = (name, unit, fields = {}) => ({ '@type': `modpoll:reading/${name}`, ...(unit && { unit }), ...fields });
+const modelPath = 'products/advantech/test-1/model.tm.json';
+
+/** A three-phase meter with the given points in its default Thing Model. */
+const meterModel = points => catalog(meter(), { [modelPath]: thingModel(points) });
+const modelProblems = points => meterModel(points).run().errors.join('\n');
+
+describe('accepts reading tags', () => {
+  const accepted = points => assert.deepEqual(meterModel(points).run().errors, []);
+
+  it('tags on the list, an untagged identity point and an untagged point', () => {
+    accepted({ U1: tagged('voltage/l1-n', 'V'), PF: tagged('power-factor/total'), CODE: { const: 7 }, OTHER: {} });
+  });
+
+  it('a tag of another vocabulary next to a reading tag', () => {
+    accepted({ U1: { '@type': ['saref:Voltage', 'modpoll:reading/voltage/l1-n'], unit: 'V' }, T: { '@type': 'saref:Temperature' } });
+  });
+
+  it('variants in place of listed readings, and each tariff where there is no total', () => {
+    accepted({
+      U12: tagged('voltage/l1-l2', 'V'),
+      T1: tagged('active-energy/import/tariff-1', 'kWh'),
+      T2: tagged('active-energy/import/tariff-2', 'kWh'),
+      E: tagged('active-energy/export/total', 'kWh'),
+      R: tagged('reactive-energy/sum/total', 'kvarh'),
+    });
+  });
+
+  it('channels, also from 0', () => {
+    const points = { A: tagged('analog-input/channel-0', 'count'), B: tagged('analog-input/channel-12', 'V') };
+    assert.deepEqual(catalog(baseProduct(), { [modelPath]: thingModel(points) }).run().errors, []);
+  });
+});
+
+describe('rejects reading tags', () => {
+  const at = (point, message) => new RegExp(`model\\.tm\\.json: properties/${point}/${message}`);
+
+  it('a reading that is not on the list of the category', () => {
+    assert.match(modelProblems({ A: tagged('analog-input/channel-1', 'V') }),
+      at('A', '@type: analog-input/channel-1 is not on the list of three-phase-meter'));
+  });
+
+  for (const tag of ['modpoll:reading/voltage/l9-n', 'modpoll:reading/analog-input/channel-01', 'modpoll:reading/analog-input/channel-<n>', 'modpoll:other']) {
+    it(`${tag}, which names no reading`, () => {
+      assert.match(modelProblems({ A: { '@type': tag } }), at('A', `@type: ${tag} is not a reading tag of readings\\.yaml`));
+    });
+  }
+
+  it('two reading tags on one point', () => {
+    const point = { '@type': ['modpoll:reading/current/l1', 'modpoll:reading/current/l2'], unit: 'A' };
+    assert.match(modelProblems({ A: point }), at('A', '@type: more than one reading tag'));
+  });
+
+  it('a reading used twice', () => {
+    assert.match(modelProblems({ A: tagged('current/l1', 'A'), B: tagged('current/l1', 'A') }),
+      at('B', '@type: current/l1 is already on A'));
+  });
+
+  it('a unit the dictionary does not allow', () => {
+    assert.match(modelProblems({ A: tagged('current/l1', 'mA') }), at('A', 'unit: current/l1 allows A, kA, not mA'));
+    assert.match(modelProblems({ A: tagged('current/l1') }), at('A', 'unit: current/l1 allows A, kA, not no unit'));
+    assert.match(modelProblems({ A: tagged('power-factor/total', '%') }), at('A', 'unit: power-factor/total allows no unit, not %'));
+  });
+
+  it('a variant next to its listed reading, also a tariff next to the total', () => {
+    assert.match(modelProblems({ A: tagged('voltage/l1-n', 'V'), B: tagged('voltage/l1-unstated', 'V') }),
+      at('B', '@type: voltage/l1-unstated is a variant next to its listed reading voltage/l1-n \\(A\\)'));
+    assert.match(modelProblems({ A: tagged('active-energy/import/tariff-1', 'kWh'), B: tagged('active-energy/import/total', 'kWh') }),
+      at('A', '@type: active-energy/import/tariff-1 is a variant next to its listed reading active-energy/import/total \\(B\\)'));
+  });
+
+  for (const [first, second] of [['sum/total', 'export/total'], ['unstated/total', 'export/tariff-2'], ['sum/total', 'import/tariff-1']]) {
+    it(`${first} next to ${second}`, () => {
+      const points = { A: tagged(`reactive-energy/${first}`, 'varh'), B: tagged(`reactive-energy/${second}`, 'varh') };
+      assert.match(modelProblems(points), at('A', `@type: reactive-energy/${first} stands next to reactive-energy/${second} \\(B\\)`));
+    });
+  }
+
+  it('an untagged point that is no identity point, where only common readings are allowed', () => {
+    const { root } = meterModel({ A: tagged('current/l1', 'A'), CODE: { const: 7 }, OTHER: {} });
+    const { errors } = validateCatalog(root, listFiles(root), { commonReadingsOnly: true });
+    assert.deepEqual(errors, [`${modelPath}: properties/OTHER: a default Thing Model holds only tagged common readings and identity points`]);
+  });
+});
+
 describe('rejects simulation presets that can never apply', () => {
   const tail = 'default:\n  - { type: boolean, value: true }\n';
   it('a duplicate rule or a specific rule after a general one', () => {

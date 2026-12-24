@@ -11,7 +11,7 @@
 """Create or update a product's verification.yaml from a `modpoll --report` file.
 
     mise run verification:record -- <report> --product <manufacturer/slug> \
-        --nameplate <model number> --evidence <https page> --physical-device [--dry-run]
+        --nameplate <model number> --evidence <https page> --physical-device [--model FILE] [--dry-run]
 
 The record is printed before it is written. A refusal writes nothing and exits non-zero.
 The locked modpoll-wot validates the report, so it decides which report versions are accepted.
@@ -45,10 +45,13 @@ def clean(text):
     return unicodedata.normalize("NFC", text).strip()
 
 
+def callers_path(path):
+    """A relative path is meant from the caller's directory, not from where mise runs the task."""
+    return Path(os.environ.get("MISE_ORIGINAL_CWD") or ".") / path
+
+
 def read_report(path):
-    # A relative path is meant from the caller's directory, not from where mise runs the task.
-    path = Path(os.environ.get("MISE_ORIGINAL_CWD") or ".") / path
-    report = json.loads(path.read_text(encoding="utf-8"))
+    report = json.loads(callers_path(path).read_text(encoding="utf-8"))
     validate_report(report)
     return report
 
@@ -85,7 +88,8 @@ def check_reads(report):
 
 
 def fit(package, report):
-    """The properties and point fingerprints of the product's Thing Model that the report fits."""
+    """The properties and point fingerprints of the product's Thing Model that the report fits,
+    and whether that file is the very one the report was made with."""
     # The exact file that was read first, then the default one.
     files = sorted(package.glob("model*.tm.json"), key=lambda path: (
         sha256(path.read_bytes()).hexdigest() != report["model"]["sha256"], path.name != "model.tm.json", path.name))
@@ -99,8 +103,40 @@ def fit(package, report):
         if foreign:
             reasons.append(f"{path.name}: no point with the fingerprint of {', '.join(foreign)}")
         elif model_fingerprint(thing_model) == report["model"]["fingerprint"]:
-            return thing_model["properties"], prints
+            exact = sha256(path.read_bytes()).hexdigest() == report["model"]["sha256"]
+            return thing_model["properties"], prints, exact
     raise Refusal(f"no Thing Model of {package.parent.name}/{package.name} fits the report ({'; '.join(reasons)})")
+
+
+def check_source(model_path, exact, report, properties, points):
+    """Refuse a unit or constant that the file which was read may not have had: no fingerprint holds them."""
+    reported = {point["fingerprint"]: point for point in report["points"]}
+    if model_path is None:
+        unproven = [] if exact else [
+            entry["name"] for entry in points
+            if "unit" in entry or "const" in entry and "const" not in reported[entry["fingerprint"]]]
+        if unproven:
+            raise Refusal("the report was not made with one of the present Thing Model files and does not hold "
+                          f"the unit or constant of: {', '.join(unproven)}. Pass the file that was read "
+                          "with --model")
+        return
+    data = callers_path(model_path).read_bytes()
+    if sha256(data).hexdigest() != report["model"]["sha256"]:
+        raise Refusal("--model is not the file the report was made with: its SHA-256 differs")
+    read = json.loads(data)
+    prints = point_fingerprints(read)
+
+    def agrees(entry):
+        name = reported[entry["fingerprint"]]["property"]
+        if prints.get(name) != entry["fingerprint"]:
+            return False
+        was, now = read["properties"][name], properties[entry["name"]]
+        return (was.get("unit") == now.get("unit") and ("const" in was) == ("const" in now)
+                and ("const" not in now or identity_result(now["const"], was["const"]) == "match"))
+
+    if differing := [entry["name"] for entry in points if not agrees(entry)]:
+        raise Refusal("the file that was read has another unit or constant than the product's Thing Model: "
+                      f"{', '.join(differing)}")
 
 
 def sharing_products(package, fingerprint):
@@ -194,20 +230,23 @@ def key(record):
 
 
 def update(text, record):
-    """The new text of verification.yaml, or None when it already holds the record.
+    """The new text of verification.yaml, or None when it already holds the record,
+    and whether it replaces a record.
 
     Only the text of a replaced record changes; anything else is appended.
     """
-    records = yaml.safe_load(text) or []
-    if not isinstance(records, list):
+    root = yaml.compose(text)
+    # A file without any content is an empty list; `null` is not.
+    records = [] if root is None else yaml.safe_load(text)
+    if not isinstance(records, list) or not all(
+            isinstance(item, dict) and {"date", "evidence"} <= item.keys() for item in records):
         raise Refusal("verification.yaml is not a list of records; edit it by hand")
     records = [{**item, "date": str(item["date"])} for item in records]
     matches = [index for index, item in enumerate(records) if key(item) == key(record)]
     if len(matches) > 1:
         raise Refusal("verification.yaml holds this date and evidence more than once; edit it by hand")
     if matches and records[matches[0]] == record:
-        return None
-    root = yaml.compose(text)
+        return None, False
     if root is not None and root.flow_style:
         raise Refusal("verification.yaml is not a block list; edit it by hand")
     indent = " " * (root.start_mark.column if root is not None else 0)
@@ -225,7 +264,7 @@ def update(text, record):
     # Never write a file that does not read back as intended.
     if [{**item, "date": str(item["date"])} for item in yaml.safe_load(new)] != records:
         raise Refusal("verification.yaml cannot be updated safely; edit it by hand")
-    return new
+    return new, bool(matches)
 
 
 def describe(points):
@@ -244,8 +283,9 @@ def run(args):
     check_environment(report)
     package = check_product(args.product, args.nameplate, report)
     check_reads(report)
-    properties, prints = fit(package, report)
+    properties, prints, exact = fit(package, report)
     points, left_out = record_points(report, properties, prints)
+    check_source(args.model, exact, report, properties, points)
     record = {"date": report["date"]}
     if firmware := clean(report.get("environment", {}).get("firmware", "")):
         record["firmware"] = firmware
@@ -253,12 +293,16 @@ def run(args):
     path = package / "verification.yaml"
     label = path.relative_to(ROOT).as_posix()
     check_record(record, label)
-    new = update(path.read_bytes().decode("utf-8") if path.exists() else "", record)
+    new, replaces = update(path.read_bytes().decode("utf-8") if path.exists() else "", record)
 
     print(dump(record))
     print(describe(points))
     if left_out:
         print(f"{left_out} read points with a common reading were left out: a record holds at most {MAX_POINTS}.")
+    read = {point["fingerprint"] for point in report["points"]}
+    if unread := [name for name, prop in properties.items()
+                  if "const" in prop and name in prints and prints[name] not in read]:
+        print(f"Note: {args.product} has identity points that the report does not contain: {', '.join(unread)}.")
     if others := sharing_products(package, report["model"]["fingerprint"]):
         print(f"Same model fingerprint: {', '.join(others)}. Compare the nameplate with {args.product} again.")
     print("This command cannot detect every simulator: the reviewer checks the evidence page.")
@@ -266,9 +310,13 @@ def run(args):
         print(f"{label} is unchanged: it already holds this record.")
     elif args.dry_run:
         print(f"Dry run: {label} was not written.")
+        if replaces:
+            print("The record of this date and evidence would be replaced.")
     else:
         path.write_bytes(new.encode("utf-8"))
         print(f"Wrote {label}.")
+        if replaces:
+            print("The earlier record of this date and evidence was replaced.")
 
 
 def main():
@@ -278,6 +326,7 @@ def main():
     parser.add_argument("--nameplate", required=True, help="model number read from the device's nameplate")
     parser.add_argument("--evidence", required=True, help="public HTTPS page with the evidence")
     parser.add_argument("--physical-device", action="store_true", help="state that a physical device was read")
+    parser.add_argument("--model", help="the Thing Model file that was read, when the product's files have changed")
     parser.add_argument("--dry-run", action="store_true", help="show the record and write nothing")
     args = parser.parse_args()
     try:

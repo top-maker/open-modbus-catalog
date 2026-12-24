@@ -27,7 +27,12 @@ function readJson(path, missingReason) {
 }
 
 // The locked uv script environments that `deps` prepares in the shared uv cache.
-const UV_SCRIPTS = ['scripts/check-thing-models.py', 'test/check-thing-models.test.py'];
+const UV_SCRIPTS = [
+  'scripts/check-thing-models.py',
+  'test/check-thing-models.test.py',
+  'scripts/record-verification.py',
+  'test/record-verification.test.py',
+];
 
 /** Read-only and offline: uv reports the script environment up to date with its lockfile. */
 function checkUvScript(root, script, env) {

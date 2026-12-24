@@ -340,6 +340,11 @@ records. Its format is experimental and may change;
 | `points[].unit` | no | With `confirmed`: the unit the value was compared in; left out for a point without one |
 | `points[].const` | no | The constant an identity point was compared with |
 
+A record shows two levels, each for the points it lists:
+
+- **communication verified**: the point was read;
+- **value confirmed** (`confirmed: true`): a person also compared the value.
+
 A record is made from a report in which every point was read successfully, no
 value was rejected and every identity point matched. A result belongs to the
 fingerprint, so Thing Models of one product share the result of every point
@@ -357,6 +362,25 @@ not zero or `false`, because a wrong mapping often gives the same.
 **What a record does not prove.** It says nothing about points it does not
 list. Points outside the common readings, and the second and later channels,
 are usually not read: if one of them is mapped wrongly, no report shows it.
+
+### Record from a report
+
+```
+mise run verification:record -- report.json --product <manufacturer/slug> \
+  --nameplate <model number> --evidence <https page> --physical-device
+```
+
+`--product` is the package path under `products/`. `--nameplate` is the model
+number read from the device's nameplate, which must be the `modelNumber` or an
+alias of the product. With `--physical-device` you state that a physical device
+was read: **never record a report from a simulator**. The command refuses a
+report whose environment notes name one, but it cannot detect every case.
+`--dry-run` shows the record and writes nothing.
+
+The report must pass the validation of the locked modpoll-wot and fit a Thing
+Model of the product. The record takes its date and firmware, and its identity,
+confirmed and common reading points, at most 32. A record with the same date and
+evidence link is replaced; otherwise the record is added.
 
 ## Checks
 

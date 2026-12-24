@@ -157,6 +157,8 @@ describe('checkDeps', () => {
     assert.equal(checkDeps(root, env).ok, true);
     assert.match(readFileSync(log, 'utf8'), /^uv-check sync --locked --offline --check --script scripts\/check-thing-models.py$/m);
     assert.match(readFileSync(log, 'utf8'), /^uv-check sync --locked --offline --check --script test\/check-thing-models.test.py$/m);
+    assert.match(readFileSync(log, 'utf8'), /^uv-check sync --locked --offline --check --script scripts\/record-verification.py$/m);
+    assert.match(readFileSync(log, 'utf8'), /^uv-check sync --locked --offline --check --script test\/record-verification.test.py$/m);
   });
 
   it('rejects an outdated uv script environment', () => {

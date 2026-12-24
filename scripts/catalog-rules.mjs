@@ -41,6 +41,8 @@ const allowedRootFiles = [
   'scripts/check-thing-models.py',
   'scripts/check-thing-models.py.lock',
   'scripts/check-wot.mjs',
+  'scripts/record-verification.py',
+  'scripts/record-verification.py.lock',
   'scripts/setup.mjs',
   'scripts/simulation.py',
   'scripts/test.mjs',
@@ -49,6 +51,8 @@ const allowedRootFiles = [
   'test/check-commit-messages.test.mjs',
   'test/check-thing-models.test.py',
   'test/check-thing-models.test.py.lock',
+  'test/record-verification.test.py',
+  'test/record-verification.test.py.lock',
   'test/setup.test.mjs',
   'test/validate-catalog.test.mjs',
 ];

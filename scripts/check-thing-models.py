@@ -10,7 +10,10 @@
 # ///
 """Static checks of catalog Thing Models and their simulation data.
 
-For each Thing Model, the default model.tm.json and any model.<name>.tm.json:
+First, no Thing Model or simulation data may still hold the marker of a
+skeleton (scripts/new-thing-model.py); every place is named.
+
+Then for each Thing Model, the default model.tm.json and any model.<name>.tm.json:
 
 - profile: the TM schema and the modpoll-wot executable profile, which also
   checks that each raw type's width matches its register count;
@@ -43,7 +46,7 @@ import yaml
 from modpoll_wot import (DataError, identity_result, load_simulation_data, loads_model, point_fingerprints,
                          scaled_raw, validate_standard)
 
-from simulation import FLOATS, INTEGER_RANGES, load_presets, preset_data, read_form
+from simulation import FLOATS, INTEGER_RANGES, MARKER, load_presets, marked_places, preset_data, read_form
 
 ROOT = Path(__file__).resolve().parents[1]
 FLOAT_LIMITS = {"xsd:float": struct.unpack(">f", bytes.fromhex("7f7fffff"))[0], "xsd:double": sys.float_info.max}
@@ -241,6 +244,22 @@ def lapsed_entries(records, thing_models):
                 yield f"{label}: the confirmed value has lapsed, the unit changed; the point counts as read"
 
 
+def leftover_markers():
+    """Every place in a Thing Model or its simulation data that is still to be filled in."""
+    for path in sorted(ROOT.glob("products/*/*/model*.json")):
+        text = path.read_text(encoding="utf-8")
+        if MARKER not in text:
+            continue
+        label = path.relative_to(ROOT / "products").as_posix()
+        try:
+            document = json.loads(text)
+        except ValueError as error:
+            yield f"{label}: not valid JSON, with {MARKER} left: {error}"
+            continue
+        for place in marked_places(document):
+            yield f"{label}: {place} still holds {MARKER}"
+
+
 # Files whose change can alter the result of any package.
 SHARED_INPUTS = ("scripts/", "simulation-presets.yaml", "categories.yaml", ".github/workflows/")
 
@@ -268,7 +287,15 @@ def main():
     parser = argparse.ArgumentParser(description="Run the static checks on catalog Thing Models.")
     parser.add_argument("--changed-since", metavar="REF",
                         help="check only packages changed since this Git ref (all when shared inputs changed)")
+    parser.add_argument("--markers", action="store_true",
+                        help="only look for items of a skeleton that are still to be filled in")
     args = parser.parse_args()
+    # Before the other checks, which would stop at the first item of a skeleton in each file.
+    leftovers = list(leftover_markers())
+    for leftover in leftovers:
+        print(f"✗ {leftover}", file=sys.stderr)
+    if leftovers or args.markers:
+        return 1 if leftovers else 0
     presets = load_presets()
     packages = packages_to_check(args.changed_since)
     if not packages:

@@ -31,6 +31,23 @@ INTEGER_RANGES = {
     "xsd:unsignedLong": (0, 2**64 - 1), "xsd:long": (-(2**63), 2**63 - 1),
 }
 FLOATS = {"xsd:float": "f", "xsd:double": "d"}
+# An item of a Thing Model skeleton that is still to be filled in from a source.
+MARKER = "__FILL_IN__"
+
+
+def marked_places(value, place=""):
+    """The JSON pointer of every key and string that holds the marker."""
+    if isinstance(value, str):
+        if MARKER in value:
+            yield place
+        return
+    if not isinstance(value, (dict, list)):
+        return
+    for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+        inner = f"{place}/{str(key).replace('~', '~0').replace('/', '~1')}"
+        if MARKER in str(key):
+            yield inner
+        yield from marked_places(item, inner)
 
 
 def read_form(prop):

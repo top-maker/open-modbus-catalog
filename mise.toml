@@ -17,6 +17,8 @@ run = [
   "uv sync --locked --script test/check-thing-models.test.py",
   "uv sync --locked --script scripts/record-verification.py",
   "uv sync --locked --script test/record-verification.test.py",
+  "uv sync --locked --script scripts/new-thing-model.py",
+  "uv sync --locked --script test/new-thing-model.test.py",
 ]
 
 [tasks.setup]
@@ -31,6 +33,8 @@ description = "Fast core gate (commit hook, CI on develop): tests, catalog valid
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
+# First: it names every unfilled item of a skeleton, which later checks would not.
+uv run --locked --script scripts/check-thing-models.py --markers
 npm run check
 # gitleaks dir does not honour .gitignore: scan a private copy of the files git does not ignore.
 scan=$(mktemp -d "${TMPDIR:-/tmp}/omc-check-scan.XXXXXX")
@@ -54,6 +58,10 @@ run = "node scripts/test.mjs"
 [tasks."verification:record"]
 description = "Create or update a product's verification.yaml from a modpoll report (--help lists the arguments)"
 run = "uv run --locked --script scripts/record-verification.py"
+
+[tasks."thing-model:new"]
+description = "Start a product's model.tm.json from the common readings of its category (--help lists the arguments)"
+run = "uv run --locked --script scripts/new-thing-model.py"
 
 [tasks."check:history"]
 description = "Scan the full Git history (all refs) for secrets (matches are redacted in the output)"

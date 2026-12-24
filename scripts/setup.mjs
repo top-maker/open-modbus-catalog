@@ -32,6 +32,8 @@ const UV_SCRIPTS = [
   'test/check-thing-models.test.py',
   'scripts/record-verification.py',
   'test/record-verification.test.py',
+  'scripts/new-thing-model.py',
+  'test/new-thing-model.test.py',
 ];
 
 /** Read-only and offline: uv reports the script environment up to date with its lockfile. */

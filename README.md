@@ -254,6 +254,33 @@ Tags of other vocabularies may stand next to a reading tag.
 
 ## Thing Models and simulation
 
+### Starting a Thing Model
+
+```
+mise run thing-model:new -- <manufacturer/model-number> [--category <id>] [--channels <n>]
+```
+
+The command writes `model.tm.json` with one tagged point per common reading of
+the category, taken from `product.yaml` or, for a product without one, from
+`--category` (add `product.yaml` before the checks). `--channels` is needed for
+numbered readings and applies to each of them; channels are numbered from 0.
+It never overwrites a file.
+
+Only the tag, and the unit when the dictionary allows just one, are filled in.
+Every other item holds `__FILL_IN__`: take it from the manufacturer's register
+map or manual, named with its edition in the `description`. `mise run check`
+lists every `__FILL_IN__` left in a Thing Model or its simulation data.
+
+- Delete the point of a reading the device does not offer, and its name in
+  `modpoll:members`; do not fill it with a guess. Add the points of channels
+  that `--channels` did not cover.
+- Delete `modpoll:multiplier` when the register needs no scaling, and the byte
+  and word order only where they cannot matter, such as for a bit. Add
+  `modpoll:bit` for a bit within a register.
+- `modpoll:acquisition` starts as one unfilled block. Split it so that each
+  block has one table and only addresses that can be read in one request.
+- Property names are free to change.
+
 `model.tm.json` is the baseline Thing Model. It follows the
 [modpoll-wot](https://github.com/top-maker/modpoll/tree/v2/packages/modpoll-wot) executable profile, and
 its `description` states the hardware, chassis, firmware and register map

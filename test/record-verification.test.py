@@ -96,7 +96,8 @@ class Catalog(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         (self.root / "scripts").mkdir()
-        shutil.copy(SCRIPT, self.root / "scripts")
+        for script in (SCRIPT, SCRIPT.with_name("record-rules.mjs")):
+            shutil.copy(script, self.root / "scripts")
         self.records = self.product("acme/meter", "M-100", aliases=["M100 Basic"]) / "verification.yaml"
 
     def product(self, product_id, number, model=MODEL, **fields):
@@ -284,6 +285,19 @@ class Refused(Catalog):
         for link in ("http://example.com/r", "https://user:secret@example.com/r", "https:///r", "https://a b", "https://a<b/r", "https://example.com:x/r"):
             stderr = self.refuse(report(), "public HTTPS page", evidence=link)
             self.assertNotIn("secret", stderr)
+
+    def test_what_the_catalog_check_refuses(self):
+        for document, field, value in (
+                (report(environment={"firmware": "at 192.168.1.20"}), "/0/firmware", "192.168.1.20"),
+                (report(date="2999-01-01"), "/0/date", "2999")):
+            stderr = self.refuse(document, f"verification.yaml.*{field}: ")
+            self.assertNotIn(value, stderr)
+        stderr = self.refuse(report(), "/0/evidence: ", evidence="https://meter.local/r")
+        self.assertNotIn("meter.local", stderr)
+        # Two properties that read the same register share a fingerprint: one point.
+        model = thing_model(a=point(0, "voltage"), b=point(0, "current"))
+        self.product("acme/double", "D-1", model)
+        self.refuse(report(model, confirmed=()), "/0/points/1: the same point", product="acme/double", nameplate="D-1")
 
     def test_too_many_confirmed_and_identity_points(self):
         model = thing_model(**{f"p{i}": point(i) for i in range(33)})

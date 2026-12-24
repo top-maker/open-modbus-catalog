@@ -386,6 +386,17 @@ serial numbers and measured values do not belong in the record. A reviewer
 checks that the nameplate names this product, and that a confirmed value was
 not zero or `false`, because a wrong mapping often gives the same.
 
+The check also refuses a date that does not exist or lies in the future, the
+same point twice in one record (by name or fingerprint), and instance details
+in any text of a record: IP and MAC addresses, serial port names and e-mail
+addresses. The evidence link must not have credentials, and its host must be a
+public name, not an IP address, `localhost`, a single label or a `.local`,
+`.lan`, `.internal` or `.home.arpa` name. In `firmware` and `const`, four
+numbers such as `2.1.3.4` are taken for a version unless they lie in a private,
+loopback, link-local or carrier-grade NAT range (writing `V10.0.0.1` keeps a
+version), carry a port or prefix length, or stand next to a word such as `IP`
+or `host`. No rule can recognise a serial number: the reviewer looks for it.
+
 **What a record does not prove.** It says nothing about points it does not
 list. Points outside the common readings, and the second and later channels,
 are usually not read: if one of them is mapped wrongly, no report shows it.
@@ -402,7 +413,8 @@ number read from the device's nameplate, which must be the `modelNumber` or an
 alias of the product. With `--physical-device` you state that a physical device
 was read: **never record a report from a simulator**. The command refuses a
 report whose environment notes name one, but it cannot detect every case.
-`--dry-run` shows the record and writes nothing.
+`--dry-run` shows the record and writes nothing. The command refuses, before it
+writes, what the check refuses in a record.
 
 The report must pass the validation of the locked modpoll-wot and fit a Thing
 Model of the product. The record takes its date and firmware, and its identity,

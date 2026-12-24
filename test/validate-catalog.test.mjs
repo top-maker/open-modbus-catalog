@@ -517,7 +517,7 @@ const record = (changes = {}) => ({
   evidence: 'https://example.com/hardware-report',
   points: [
     { name: 'V_L1_N', fingerprint, confirmed: true, unit: 'V' },
-    { name: 'METER_CODE', fingerprint, const: 137 },
+    { name: 'METER_CODE', fingerprint: `pf1:${'c'.repeat(64)}`, const: 137 },
   ],
   ...changes,
 });
@@ -531,7 +531,7 @@ describe('verification records', () => {
   });
 
   it('accepts 32 points and refuses 33 or none', () => {
-    const points = count => Array.from({ length: count }, (_, index) => ({ name: `P${index}`, fingerprint }));
+    const points = count => Array.from({ length: count }, (_, index) => ({ name: `P${index}`, fingerprint: `pf1:${String(index).padStart(64, '0')}` }));
     assert.equal(recordProblems([record({ points: points(32) })]), '');
     assert.match(recordProblems([record({ points: points(33) })]), /verification\.yaml:\d+: \/0\/points must NOT have more than 32 items/);
     assert.match(recordProblems([record({ points: [] })]), /\/0\/points must NOT have fewer than 1 items/);
@@ -555,7 +555,7 @@ describe('verification records', () => {
     'a measured value': [point({ value: 230 }), /must NOT have additional properties \(value\)/],
     'a serial number': [[record({ serialNumber: '1' })], /must NOT have additional properties \(serialNumber\)/],
     'a malformed date': [[record({ date: '31.01.2026' })], /\/0\/date must match pattern/],
-    'evidence that is not a public HTTPS link': [[record({ evidence: 'https://user:pass@example.com/report' })], /expected a valid HTTPS URL without credentials/],
+    'evidence that is not a public HTTPS link': [[record({ evidence: 'https://user:pass@example.com/report' })], /\/0\/evidence: not a public HTTPS page/],
     'text with outer spaces': [[record({ firmware: ' 1.02' })], /verification\.yaml: \/0\/firmware must be trimmed NFC/],
     'no record': [[], /must NOT have fewer than 1 items/],
     'one record outside a list': [record(), /must be array/],
@@ -563,6 +563,81 @@ describe('verification records', () => {
   for (const [name, [records, expected]] of Object.entries(cases)) {
     it(`refuses ${name}`, () => assert.match(recordProblems(records), expected));
   }
+});
+
+describe('instance details, dates and duplicate points in records', () => {
+  const named = text => record({ points: [{ name: text, fingerprint }] });
+  const fields = {
+    firmware: [text => record({ firmware: text }), '/0/firmware'],
+    name: [named, '/0/points/0/name'],
+    unit: [text => record({ points: [{ name: 'A', fingerprint, confirmed: true, unit: text }] }), '/0/points/0/unit'],
+    const: [text => record({ points: [{ name: 'A', fingerprint, const: text }] }), '/0/points/0/const'],
+    'const item': [text => record({ points: [{ name: 'A', fingerprint, const: [1, text] }] }), '/0/points/0/const/1'],
+    evidence: [text => record({ evidence: `https://example.com/r?at=${encodeURIComponent(text)}` }), '/0/evidence'],
+  };
+  const details = {
+    'an IP address': ['192.168.1.20', 'fe80::1', 'at [2001:db8::5]:502', 'addr:fd00::2'],
+    'a MAC address': ['00:1A:2B:3C:4D:5E', '00-1a-2b-3c-4d-5e', '001a.2b3c.4d5e'],
+    'a serial port name': ['/dev/ttyUSB0', 'ttyS1', 'COM3', '\\\\.\\com10', '/dev/serial/by-id/x'],
+    'an e-mail address': ['someone@example.com'],
+  };
+  for (const [kind, values] of Object.entries(details)) {
+    it(`refuses ${kind} in every text, naming the field and not the value`, () => {
+      for (const value of values) {
+        for (const [build, where] of Object.values(fields)) {
+          const errors = recordProblems([build(value)]);
+          assert.ok(errors.includes(`${recordPath}: ${where}: holds ${kind}`), `${where} ${value}: ${errors}`);
+          assert.ok(!errors.includes(value), errors);
+        }
+      }
+    });
+  }
+
+  it('accepts firmware and constants that only look like addresses', () => {
+    for (const text of ['1.02', 'V2.1.3.4 build 7', '2.1.3.4', 'V10.0.0.1', '1.2.3.400', '12:34:56', 'build 2026-01-31 12:00', 'DSP::2', 'COMBO 1', 'ISO8859']) {
+      assert.equal(recordProblems([record({ firmware: text })]), '', text);
+      assert.equal(recordProblems([named(text.replace(/^2\.1\.3\.4$|^V.*/, 'V_L1'))]), '', text);
+    }
+  });
+
+  it('takes four numbers for an address when the range, a port or a word says so', () => {
+    for (const text of ['10.0.0.1', '172.31.0.9', '127.0.0.1', '169.254.3.4', 'V2.1.3.4:502', 'IP 8.8.8.8', 'host=2.1.3.4']) {
+      assert.match(recordProblems([record({ firmware: text })]), /\/0\/firmware: holds an IP address/, text);
+    }
+    assert.match(recordProblems([named('meter 8.8.8.8')]), /holds an IP address/);
+  });
+
+  it('accepts public HTTPS evidence, also with a query', () => {
+    for (const evidence of ['https://example.com/r', 'https://forum.example.org:8443/t/12?post=3#photo', 'https://example.com/dev/report']) {
+      assert.equal(recordProblems([record({ evidence })]), '', evidence);
+    }
+  });
+
+  it('refuses other evidence links without repeating them', () => {
+    for (const evidence of ['https://user:secret@example.com/r', 'https://93.184.216.34/r', 'https://2130706433/r', 'https://[2001:db8::1]/r',
+      'https://localhost/r', 'https://localhost./r', 'https://nas/r', 'https://meter.local/r', 'https://a.lan/r', 'https://a.b.internal/r',
+      'https://example.com:0/r', 'https://example.com/a b', 'https:///r']) {
+      const errors = recordProblems([record({ evidence })]);
+      assert.match(errors, /verification\.yaml: \/0\/evidence: /, evidence);
+      assert.ok(!errors.includes(evidence), errors);
+    }
+  });
+
+  it('accepts a day that has begun somewhere, and refuses a later or missing one', () => {
+    const day = offset => new Date(Date.now() + offset * 3600_000).toISOString().slice(0, 10);
+    assert.equal(recordProblems([record({ date: day(14) }), record({ date: '2024-02-29' })]), '');
+    assert.match(recordProblems([record({ date: day(48) })]), /\/0\/date: lies in the future/);
+    assert.match(recordProblems([record({ date: '2026-02-29' })]), /\/0\/date: does not exist/);
+  });
+
+  it('refuses the same point twice in one record, by fingerprint or by name', () => {
+    const other = `pf1:${'b'.repeat(64)}`;
+    const two = (first, second) => record({ points: [first, second] });
+    assert.equal(recordProblems([two({ name: 'A', fingerprint }, { name: 'B', fingerprint: other }), record()]), '');
+    for (const second of [{ name: 'B', fingerprint }, { name: 'A', fingerprint: other }]) {
+      assert.match(recordProblems([two({ name: 'A', fingerprint }, second)]), /\/0\/points\/1: the same point as \/0\/points\/0/);
+    }
+  });
 });
 
 describe('rejects simulation presets that can never apply', () => {

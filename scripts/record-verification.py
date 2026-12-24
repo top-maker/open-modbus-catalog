@@ -23,9 +23,9 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import unicodedata
-from urllib.parse import urlsplit
 
 import yaml
 
@@ -43,19 +43,6 @@ class Refusal(ValueError):
 def clean(text):
     """Text as the catalog check accepts it: trimmed NFC."""
     return unicodedata.normalize("NFC", text).strip()
-
-
-def check_evidence(url):
-    """The link is not repeated in the message: it may hold a password."""
-    try:
-        parts = urlsplit(url)
-        valid = (url.startswith("https://") and not any(character.isspace() for character in url)
-                 and re.fullmatch(r"[\w.-]+", parts.hostname or "") and parts.port != 0
-                 and parts.username is None and parts.password is None)
-    except ValueError:
-        valid = False
-    if not valid:
-        raise Refusal("--evidence must be a public HTTPS page, without credentials")
 
 
 def read_report(path):
@@ -168,6 +155,16 @@ def record_points(report, properties, prints):
     return kept, len(entries) - len(kept)
 
 
+def check_record(record, label):
+    """Refuse what the catalog check would refuse: record-rules.mjs holds the rules of both."""
+    result = subprocess.run(["node", str(ROOT / "scripts" / "record-rules.mjs")], input=json.dumps([record]),
+                            capture_output=True, encoding="utf-8")
+    if result.returncode or not result.stdout:
+        raise Refusal("the record rules did not run")
+    if problems := json.loads(result.stdout):
+        raise Refusal(f"the new record of {label}: {'; '.join(problems)}")
+
+
 def dump(record):
     """One record in the layout of the README; JSON scalars are YAML scalars."""
     def scalar(value):
@@ -243,7 +240,6 @@ def run(args):
     if not args.physical_device:
         raise Refusal("state with --physical-device that a physical device was read; "
                       "a report from a simulator must not be recorded")
-    check_evidence(args.evidence)
     report = read_report(args.report)
     check_environment(report)
     package = check_product(args.product, args.nameplate, report)
@@ -255,6 +251,8 @@ def run(args):
         record["firmware"] = firmware
     record |= {"evidence": clean(args.evidence), "points": points}
     path = package / "verification.yaml"
+    label = path.relative_to(ROOT).as_posix()
+    check_record(record, label)
     new = update(path.read_bytes().decode("utf-8") if path.exists() else "", record)
 
     print(dump(record))
@@ -264,7 +262,6 @@ def run(args):
     if others := sharing_products(package, report["model"]["fingerprint"]):
         print(f"Same model fingerprint: {', '.join(others)}. Compare the nameplate with {args.product} again.")
     print("This command cannot detect every simulator: the reviewer checks the evidence page.")
-    label = path.relative_to(ROOT).as_posix()
     if new is None:
         print(f"{label} is unchanged: it already holds this record.")
     elif args.dry_run:

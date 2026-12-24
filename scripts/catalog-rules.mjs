@@ -9,6 +9,7 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { SaxesParser } from 'saxes';
 import { LineCounter, parseDocument } from 'yaml';
+import { recordProblems } from './record-rules.mjs';
 
 const allowedRootFiles = [
   '.githooks/pre-commit',
@@ -43,6 +44,7 @@ const allowedRootFiles = [
   'scripts/check-wot.mjs',
   'scripts/new-thing-model.py',
   'scripts/new-thing-model.py.lock',
+  'scripts/record-rules.mjs',
   'scripts/record-verification.py',
   'scripts/record-verification.py.lock',
   'scripts/setup.mjs',
@@ -383,7 +385,7 @@ export function validateCatalog(root, files = listFiles(root), { commonReadingsO
     const records = readYaml(path, validate);
     if (!records) return;
     checkText(records, path);
-    for (const { evidence } of records) checkUrl(evidence, path);
+    for (const problem of recordProblems(records)) fail(path, problem);
   }
 
   function checkProduct(path, directory, manufacturer, product, lists, seen) {

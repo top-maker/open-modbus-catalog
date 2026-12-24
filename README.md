@@ -390,12 +390,14 @@ The check also refuses a date that does not exist or lies in the future, the
 same point twice in one record (by name or fingerprint), and instance details
 in any text of a record: IP and MAC addresses, serial port names and e-mail
 addresses. The evidence link must not have credentials, and its host must be a
-public name, not an IP address, `localhost`, a single label or a `.local`,
-`.lan`, `.internal` or `.home.arpa` name. In `firmware` and `const`, four
-numbers such as `2.1.3.4` are taken for a version unless they lie in a private,
-loopback, link-local or carrier-grade NAT range (writing `V10.0.0.1` keeps a
-version), carry a port or prefix length, or stand next to a word such as `IP`
-or `host`. No rule can recognise a serial number: the reviewer looks for it.
+public name of at most 2048 characters, not an IP address, a single label,
+`localhost`, `fritz.box`, `home.arpa` or a `.localhost`, `.local`, `.lan`,
+`.internal`, `.corp`, `.home`, `.localdomain`, `.intranet`, `.private`,
+`.fritz.box` or `.home.arpa` name. In `firmware`, `const` and the path of the
+link, four numbers such as `2.1.3.4` are taken for a version unless they lie in
+a private, loopback, link-local or carrier-grade NAT range (writing
+`V10.0.0.1` or `version 10.0.0.1` keeps a version), carry a port or prefix
+length, or stand next to a word such as `IP` or `host`. No rule can recognise a serial number: the reviewer looks for it.
 
 **What a record does not prove.** It says nothing about points it does not
 list. Points outside the common readings, and the second and later channels,
@@ -420,6 +422,12 @@ The report must pass the validation of the locked modpoll-wot and fit a Thing
 Model of the product. The record takes its date and firmware, and its identity,
 confirmed and common reading points, at most 32. A record with the same date and
 evidence link is replaced; otherwise the record is added.
+
+Units and constants are not part of a fingerprint. When the report was not made
+with one of the product's present Thing Model files, and the record would take a
+unit or a constant that the report does not hold, pass the file that was read
+with `--model FILE`. It must have the SHA-256 in the report, and its units and
+constants of the recorded points must agree with the product's Thing Model.
 
 ## Checks
 

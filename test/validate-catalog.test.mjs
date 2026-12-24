@@ -600,6 +600,15 @@ describe('instance details, dates and duplicate points in records', () => {
     }
   });
 
+  it('takes only a lone v or the word version before four numbers as a version', () => {
+    for (const text of ['Version 10.0.0.1', 'version 2.1.3.4', 'fw_v10.0.0.1']) {
+      assert.equal(recordProblems([record({ firmware: text })]), '', text);
+    }
+    for (const text of ['srv192.168.1.20', 'dev192.168.1.20', 'conversion 10.0.0.1']) {
+      assert.match(recordProblems([record({ firmware: text })]), /\/0\/firmware: holds an IP address/, text);
+    }
+  });
+
   it('takes four numbers for an address when the range, a port or a word says so', () => {
     for (const text of ['10.0.0.1', '172.31.0.9', '127.0.0.1', '169.254.3.4', 'V2.1.3.4:502', 'IP 8.8.8.8', 'host=2.1.3.4']) {
       assert.match(recordProblems([record({ firmware: text })]), /\/0\/firmware: holds an IP address/, text);
@@ -613,9 +622,26 @@ describe('instance details, dates and duplicate points in records', () => {
     }
   });
 
+  it('takes four public numbers in the path of a link for a version, not elsewhere in it', () => {
+    for (const evidence of ['https://example.com/releases/tag/2.1.3.4', 'https://host.example.com/releases/tag/2.1.3.4']) {
+      assert.equal(recordProblems([record({ evidence })]), '', evidence);
+    }
+    for (const evidence of ['https://example.com/r/192.168.1.20', 'https://example.com/ip/8.8.8.8', 'https://example.com/r?v=2.1.3.4',
+      'https://8.8.8.8.example.com/r', 'https://example.com/r#2.1.3.4']) {
+      assert.match(recordProblems([record({ evidence })]), /\/0\/evidence: holds an IP address/, evidence);
+    }
+  });
+
+  it('refuses an evidence link over 2048 characters', () => {
+    const evidence = `https://example.com/${'a@'.repeat(100_000)}`;
+    assert.match(recordProblems([record({ evidence })]), /\/0\/evidence must NOT have more than 2048 characters/);
+  });
+
   it('refuses other evidence links without repeating them', () => {
     for (const evidence of ['https://user:secret@example.com/r', 'https://93.184.216.34/r', 'https://2130706433/r', 'https://[2001:db8::1]/r',
       'https://localhost/r', 'https://localhost./r', 'https://nas/r', 'https://meter.local/r', 'https://a.lan/r', 'https://a.b.internal/r',
+      'https://a.corp/r', 'https://nas.home/r', 'https://a.localdomain/r', 'https://a.intranet/r', 'https://a.private/r',
+      'https://fritz.box/r', 'https://nas.fritz.box/r', 'https://home.arpa/r', 'https://a.home.arpa/r',
       'https://example.com:0/r', 'https://example.com/a b', 'https:///r']) {
       const errors = recordProblems([record({ evidence })]);
       assert.match(errors, /verification\.yaml: \/0\/evidence: /, evidence);

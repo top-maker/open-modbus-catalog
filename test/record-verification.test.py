@@ -124,9 +124,9 @@ class Catalog(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         return result.stdout
 
-    def refuse(self, document, reason, **options):
+    def refuse(self, document, reason, extra=(), **options):
         before = self.records.read_bytes() if self.records.exists() else None
-        result = self.run_command(document, **options)
+        result = self.run_command(document, *extra, **options)
         self.assertNotEqual(result.returncode, 0)
         self.assertRegex(result.stderr, reason)
         self.assertEqual(self.records.read_bytes() if self.records.exists() else None, before)
@@ -197,6 +197,20 @@ class Accepted(Catalog):
         self.assertTrue(text.endswith("}  # last\n"))
         self.assertEqual(len(self.written()), 1)
 
+    def test_identity_points_missing_from_the_report_are_noted(self):
+        self.assertIn("identity points that the report does not contain: code", self.accept(report(names=["volts"])))
+        self.assertNotIn("does not contain", self.accept(report()))
+
+    def test_a_replaced_record_is_said_to_be_replaced(self):
+        self.assertNotIn("replaced", self.accept(report()))
+        self.assertIn("would be replaced", self.accept(report(confirmed=()), "--dry-run"))
+        self.assertIn("replaced", self.accept(report(confirmed=())))
+
+    def test_an_empty_records_file_is_an_empty_list(self):
+        self.records.write_text("")
+        self.accept(report())
+        self.assertEqual(len(self.written()), 1)
+
     def test_dry_run_writes_nothing(self):
         out = self.accept(report(), "--dry-run")
         self.assertIn('date: "2026-01-31"', out)
@@ -239,6 +253,41 @@ class Accepted(Catalog):
         validate.assert_called_once_with(document)
         self.records = self.root / "products/acme/six/verification.yaml"
         self.assertEqual(self.written()[0]["points"][0]["const"], 137.0)
+
+
+def altered(name, **fields):
+    """MODEL with one property changed; unit and const do not change a fingerprint."""
+    properties = {key: dict(value) for key, value in MODEL["properties"].items()}
+    properties[name].update(fields)
+    return {**MODEL, "properties": properties}
+
+
+class OtherModelFile(Catalog):
+    """The report was not made with one of the product's present Thing Model files."""
+
+    def read_file(self, model):
+        (self.root / "read.tm.json").write_text(json.dumps(model))
+        return "--model", "read.tm.json"
+
+    def test_a_unit_or_constant_the_report_does_not_carry_is_not_taken_from_the_product(self):
+        for model, names in ((altered("volts", unit="kV"), "volts, code"), (altered("code", const=138), "volts, code")):
+            self.assertIn("--model", self.refuse(report(model), f"not made with one of the present.*: {names}"))
+
+    def test_the_file_that_was_read_must_agree_on_unit_and_constant(self):
+        for model, name in ((altered("volts", unit="kV"), "volts"), (altered("code", const=138), "code")):
+            self.refuse(report(model), f"another unit or constant.*: {name}$", extra=self.read_file(model))
+
+    def test_the_file_that_was_read_must_have_the_hash_of_the_report(self):
+        self.refuse(report(altered("volts", unit="kV")), "not the file the report was made with",
+                    extra=self.read_file(MODEL))
+
+    def test_an_older_file_that_agrees_is_accepted(self):
+        model = {**MODEL, "title": "Older"}
+        self.accept(report(model), *self.read_file(model))
+        self.assertEqual(self.written()[0]["points"][0]["unit"], "V")
+
+    def test_read_points_without_unit_or_constant_need_no_file(self):
+        self.accept(report({**MODEL, "title": "Older"}, names=["amps"], confirmed=()))
 
 
 class Refused(Catalog):
@@ -311,6 +360,21 @@ class Refused(Catalog):
     def test_a_records_file_that_is_not_yaml(self):
         self.records.write_text("- date: [\n")
         self.assertNotIn("Traceback", self.refuse(report(), "Refused"))
+
+    def test_a_records_file_without_a_list_of_records(self):
+        for text in ("null\n", "~\n", "---\n", "- 1\n", "- {date: 2026-01-01}\n"):
+            self.records.write_text(text)
+            self.assertNotIn("Traceback", self.refuse(report(), "not a list of records"))
+
+    def test_text_that_is_not_trimmed_nfc(self):
+        model = thing_model(**{" volts": point(0, "voltage", "V")})
+        self.product("acme/space", "S-2", model)
+        self.refuse(report(model, confirmed=()), "/0/points/0/name: must be trimmed NFC",
+                    product="acme/space", nameplate="S-2")
+        self.refuse(report(environment={"firmware": "\ufeff1.0"}), "/0/firmware: must be trimmed NFC")
+
+    def test_a_very_long_evidence_link(self):
+        self.refuse(report(), "/0/evidence: longer than 2048", evidence="https://example.com/" + "a@" * 2000)
 
     def test_a_records_file_that_cannot_be_edited_safely(self):
         self.records.write_text('[{date: "2026-01-01", evidence: "https://example.com/a", points: []}]\n')

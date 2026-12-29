@@ -11,8 +11,26 @@ These rules bind people and coding agents alike. Repo rules below take precedenc
 - Never commit to or push `main` directly. The base branch reaches `main` only through a pull request merged with "Rebase and merge". If `main` has commits the base branch lacks, rebase the base branch onto the latest `main` first. Tidy up commits locally before opening the pull request.
 - Before a change goes to `main`, review the whole diff against `main` using `CODING_STANDARDS.md` and what the originating issue or spec asked for, and resolve the findings before opening the pull request.
 - Commit each complete feature with a Conventional Commits message. Do not push unless the task authorizes it.
-- Once a change passes `mise run check`, fast-forward it into the base branch locally (when that is not possible, merge the latest base branch in and rerun the checks), then delete the feature branch or worktree, unless a review or pull request was asked for.
-- Before opening a pull request: no secrets, no unrelated dirty files, and `mise run check` passes. Opening a pull request does not require `mise run check:full`: it gates only the base branch reaching `main` (run by CI, or by the maintainer before the release where there is no such CI) and release tags.
+- Once a change passes the ordinary-work checks in “Checks”, fast-forward it into the base branch locally (when that is not possible, merge the latest base branch in and rerun them), then delete the feature branch or worktree, unless a review or pull request was asked for.
+- Before opening a pull request: no secrets, no unrelated dirty files, and the ordinary-work checks in “Checks” pass.
+
+### Checks（检查时机）
+
+This section is the only complete statement of which check runs when; `CODING_STANDARDS.md` defines what each task contains. It replaces any older wording that conflicts with it.
+
+| When | What runs |
+| --- | --- |
+| Commit | the local hook runs `check` |
+| Ordinary work: commit, pull request to the base branch, merge into the base branch | `check` and the tests related to the change (`mise run test <path>`); not the full tests and not `check:full` |
+| Push to the base branch | no CI |
+| Pull request to the base branch | CI runs `check` (guards external pull requests) |
+| Before the base branch reaches `main`, before a release tag, before a production deploy or apply | `check:full` on the commit that ships |
+
+- `check:full` is dispatched on its own, not as part of ordinary work. One passing run on a commit satisfies all three gates, so it is not run again on that commit.
+- Where CI runs it (the required status check of a pull request from the base branch to `main`, or a release workflow before it publishes), that run is the run; do not repeat it by hand. Without such CI, run it locally.
+- A repository without `main`, or one that deploys straight from the base branch, gates at the production deploy or apply. Test environments do not require `check:full`.
+- Dispatch instructions and ticket acceptance criteria must not demand stricter checks than this section.
+- A failing or timed-out `check` is never bypassed with `--no-verify`: fix the failure, or move the slow tests into `check:full`.
 
 ### Checkouts（检出）
 
@@ -45,6 +63,7 @@ For work that spans multiple repositories, follow each affected repository's own
 - Use GitHub Issues for product requests, corrections, and public source links. Baseline Thing Models derived from public documents belong here under the MIT License. Keep private or partner-restricted models, private files, and credentials outside this repository.
 - `check` (`mise run check`) is the fast core gate: the tests, catalog validation, W3C WoT validation, the Thing Model static checks of every package and a working-tree secret scan, in seconds and offline after `deps`. The commit hook `.githooks/pre-commit` runs it, and CI runs it on pull requests to `develop`. Run it after each change and before merging into `develop`.
 - `check:full` (`mise run check:full`) is the release gate: `check`, then the full-history secret scan (`check:history`) and the commit format check, which requires every non-merge commit subject of `origin/main..HEAD` (else `main..HEAD`) to be a Conventional Commits header and names the missing base when neither exists. CI runs it on pull requests from `develop` to `main`; opening a pull request does not require it. Allowlist a gitleaks false positive in `.gitleaks.toml` by its fingerprint only.
+- This repository is public: before pushing, scan the new commits with `gitleaks git --redact --no-banner --config .gitleaks.toml --log-opts=origin/develop..HEAD .`. When it or GitHub's push protection reports a finding, stop and report; never bypass it.
 - `test` (`mise run test`) runs every test; with test file or glob arguments (`mise run test test/setup.test.mjs`) it runs only those. It removes the Git variables a running commit hook exports before any test starts, so tests that run git in a temporary directory never touch this repository.
 - Use lowercase kebab-case filenames except where an external tool requires a different name.
 - `deps` (`mise run deps`) runs `npm ci` from `package-lock.json` and prepares the locked uv environments of the Thing Model check script, the verification record and Thing Model skeleton commands and their tests in the shared uv cache. It is non-interactive and idempotent, reads no secrets, and writes only the ignored `node_modules/` and the content-addressed uv cache. New checkouts and worktrees run it unattended.
